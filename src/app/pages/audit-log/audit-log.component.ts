@@ -25,6 +25,7 @@ export class AuditLogComponent {
       borrower_analyzed: `${base} bg-blue-100 text-blue-800`,
       recommendation_generated: `${base} bg-indigo-100 text-indigo-800`,
       message_generated: `${base} bg-emerald-100 text-emerald-800`,
+      explanation_generated: `${base} bg-purple-100 text-purple-800`,
     };
     return map[action] ?? `${base} bg-slate-100 text-slate-800`;
   }

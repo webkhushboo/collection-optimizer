@@ -71,6 +71,20 @@ RecommendationService.analyze(borrower)
     └──► AuditService.log() × 2 (analyzed + recommendation)
 ```
 
+### Data Flow: Explain Recommendation
+
+```
+User clicks "Why?"
+    │
+    ▼
+RecommendationService.getExplainabilityContext(borrower)  → structured rule context
+    │
+    ├──► AiService.explainRecommendation(question, context) → POST /llm/query
+    │       └──► Fallback explanation if no token / API error
+    │
+    └──► AuditService.log(explanation_generated)
+```
+
 ### Data Flow: Generate Message
 
 ```

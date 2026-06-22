@@ -1,7 +1,8 @@
 export type AuditActionType =
   | 'borrower_analyzed'
   | 'recommendation_generated'
-  | 'message_generated';
+  | 'message_generated'
+  | 'explanation_generated';
 
 export interface AuditLogEntry {
   id: string;

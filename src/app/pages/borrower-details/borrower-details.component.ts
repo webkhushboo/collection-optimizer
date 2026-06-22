@@ -84,6 +84,14 @@ export class BorrowerDetailsComponent implements OnInit {
     this.aiService.explainRecommendation(question, context).subscribe((text) => {
       this.aiExplanation.set(text);
       this.actionLoading.set(false);
+      const rec = this.recommendation();
+      if (rec) {
+        this.recommendationService.recordExplanationGenerated(
+          b,
+          rec.segment,
+          rec.recommendedAction
+        );
+      }
       this.toast.show('AI explanation generated', 'info');
     });
   }

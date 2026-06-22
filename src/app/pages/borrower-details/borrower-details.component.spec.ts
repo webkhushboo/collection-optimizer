@@ -67,6 +67,20 @@ describe('BorrowerDetailsComponent', () => {
     expect(component.aiExplanation()).toBe('AI explanation text');
   });
 
+  it('should audit AI explanation requests', () => {
+    const recommendation = TestBed.inject(RecommendationService);
+    const auditSpy = spyOn(recommendation, 'recordExplanationGenerated');
+
+    component.analyze();
+    component.explain();
+
+    expect(auditSpy).toHaveBeenCalledWith(
+      jasmine.objectContaining({ id: 'BRW-001' }),
+      'Willing but Delayed',
+      'SMS Reminder'
+    );
+  });
+
   it('should generate outreach message via recommendation service', () => {
     const recommendation = TestBed.inject(RecommendationService);
     spyOn(recommendation, 'generateMessageForBorrower').and.returnValue(of('Outreach copy'));

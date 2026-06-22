@@ -249,4 +249,12 @@ describe('RecommendationService', () => {
 
     expect(channel).toBe('Email');
   });
+
+  it('should record explanation generation in audit log', () => {
+    const borrower = createBorrower({ id: 'BRW-020', name: 'Demo User' });
+    service.recordExplanationGenerated(borrower, 'Hardship Case', 'Hardship Support');
+
+    const logs = audit.getLogsForBorrower('BRW-020');
+    expect(logs.some((l) => l.action === 'explanation_generated')).toBeTrue();
+  });
 });

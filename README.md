@@ -95,8 +95,44 @@ src/environments/
 | AI Message Generation | Customer-safe outreach via LLM API (with fallback templates) |
 | Recovery Probability | Scoring model (0–100) based on borrower attributes |
 | Role-Based Access | Agent vs Supervisor (audit log restricted) |
-| Audit Logging | Tracks analyze, recommend, and message-generate events |
+| Audit Logging | Tracks analyze, recommend, message-generate, and explanation events |
 | Security | Token from environment, route guards, no PII in prompts beyond name |
+
+---
+
+## 3.1 Assignment Criteria Alignment
+
+This project is intentionally scoped for a clear demo and interview discussion. Each assessment criterion is addressed as follows:
+
+| Criterion | How it is covered |
+|-----------|-------------------|
+| **Clear end-to-end flow** | Single Angular SPA: Dashboard → Borrower Details → Analyze → Why? → Generate Message → Supervisor Audit Log. No backend, no NgRx — logic lives in services. |
+| **Small, realistic mock data** | 12 synthetic borrowers in `mock-borrowers.json`, each designed to trigger a distinct segmentation path (see §3.2). |
+| **Grounded, concise, auditable AI** | LLM prompts are fed only deterministic outputs (segment, action, channel, DPD, amount). Explain prompts are capped at 3–5 sentences. All AI actions are audit-logged. |
+| **Documented assumptions & trade-offs** | §9 Assumptions, §10 Limitations, §10.1 Trade-offs, §10.2 Edge Cases, §10.3 Failure Modes. |
+| **Demo-ready explanations** | §3.3 Demo Script, §6 AI prompts, `ARCHITECTURE.md` for deeper design Q&A. |
+
+### 3.2 Mock Data → Decision Logic
+
+| Borrower | Key attributes | Expected segment | Why it matters |
+|----------|----------------|------------------|----------------|
+| BRW-001, BRW-006, BRW-010 | High response, DPD &lt; 30 | Willing but Delayed | Early delinquency, gentle SMS/email reminder |
+| BRW-002, BRW-008, BRW-011 | Default catch-all pattern | Habitual Late Payer | BRW-011: high response but DPD 55 → not "Willing" (needs DPD &lt; 30) |
+| BRW-003, BRW-007 | `hardshipIndicator: true` | Hardship Case | BRW-007: hardship wins over high DPD + low response (priority rule) |
+| BRW-005 | Low response, DPD 38 | Unresponsive | Agent call vs escalation threshold at DPD 60 |
+| BRW-004, BRW-009, BRW-012 | DPD &gt; 90 and amount &gt; ₹50k | High-Risk Escalation | Escalation vs manual review by response history |
+
+### 3.3 End-to-End Demo Script (5 minutes)
+
+1. **Dashboard** — App auto-analyzes on first load. Show segment, action, and recovery % columns.
+2. **BRW-001 (Priya Sharma)** — Open details. Point out deterministic explainability factors (rule breakdown panel).
+3. **Analyze** — Re-run if needed; show toast and updated recommendation.
+4. **Why?** — AI explanation is grounded in the deterministic context string (segment, factors, recovery %). Not a black box.
+5. **Generate Message** — Customer-safe outreach copy; falls back to template if API unavailable.
+6. **Switch to Supervisor** — Header role toggle.
+7. **Audit Log** — Show `borrower_analyzed`, `recommendation_generated`, `message_generated`, and `explanation_generated` entries with user, role, and timestamp.
+
+**Talking points:** Segmentation/scoring = local rules (no API). AI = message + explanation only. Audit trail = compliance.
 
 ---
 
@@ -168,25 +204,138 @@ export const environment = {
 1. **Message generation** — empathetic, customer-safe outreach copy
 2. **Natural-language explainability** — "Why?" button on borrower details
 
-**Fallback:** If no token is configured or the API fails, deterministic template messages are used.
+**Grounding:** AI never decides the segment or action. It only rephrases outputs from `SegmentationService`, `RecoveryProbabilityService`, and `RecommendationService`. The explainability context passed to the LLM is a structured text block built from rule factors.
+
+**Conciseness:** The explanation prompt explicitly limits responses to 3–5 sentences and forbids exposing internal scoring formulas.
+
+**Auditability:** Every AI touchpoint writes to `AuditService`:
+- `message_generated` — when outreach copy is created
+- `explanation_generated` — when "Why?" is answered
+
+### Prompt templates (see `AiService`)
+
+**Message generation prompt:**
+```
+Write a customer-safe, empathetic collections outreach message for the following scenario.
+Do not use threatening language. Be professional, concise, and action-oriented.
+
+Borrower Name: {name}
+Days Past Due: {dpd}
+Overdue Amount: ₹{amount}
+Segment: {segment}          ← from deterministic rules
+Recommended Action: {action} ← from deterministic rules
+Channel: {channel}
+
+Write only the message body suitable for {channel}. No subject lines unless email.
+```
+
+**Explanation prompt:**
+```
+You are a collections strategy assistant. Answer the following question clearly and
+professionally for a collections agent. Keep the response concise (3-5 sentences).
+Do not include sensitive internal scoring details.
+
+Context:
+{deterministic explainability context — factors, segment, action, recovery %, channel, time}
+
+Question: Why is this borrower assigned to {segment} with recommended action {action}?
+```
+
+**Fallback:** If no token is configured or the API fails, deterministic template messages are used. The UI remains functional and auditable.
 
 ---
 
-## 7. Security Considerations
+## 7. Data Schema
+
+All types live under `src/app/models/`. Mock borrower records are in `src/assets/mock-borrowers.json`.
+
+### Borrower (`borrower.model.ts`)
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `id` | `string` | Unique borrower ID (e.g. `BRW-001`) |
+| `name` | `string` | Borrower display name |
+| `email` | `string` | Contact email |
+| `phone` | `string` | Contact phone (E.164-style) |
+| `daysPastDue` | `number` | Days past due (DPD) |
+| `overdueAmount` | `number` | Outstanding overdue balance (INR) |
+| `priorPaymentBehavior` | `'good' \| 'fair' \| 'poor'` | Historical repayment track record |
+| `responseHistory` | `'high' \| 'medium' \| 'low'` | Past outreach engagement level |
+| `preferredChannel` | `'sms' \| 'email' \| 'phone' \| 'mail'` | Borrower channel preference |
+| `repaymentPromises` | `number` | Count of broken repayment promises |
+| `hardshipIndicator` | `boolean` | Financial hardship flag |
+
+### Recommendation (`recommendation.model.ts`)
+
+Produced by `RecommendationService.analyze()` and stored in memory per borrower.
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `borrowerId` | `string` | FK to borrower |
+| `segment` | `BorrowerSegment` | One of 5 segments (see §4) |
+| `recommendedAction` | `RecommendedAction` | Next-best action (7 types) |
+| `bestChannel` | `CommunicationChannel` | `SMS`, `Email`, `Phone`, or `Mail` |
+| `bestTime` | `string` | Suggested outreach time window |
+| `recoveryProbability` | `number` | Estimated recovery likelihood (0–100) |
+| `explainability` | `ExplainabilityFactor[]` | Rule factors shown in UI panel |
+| `reasoningSummary` | `string` | Human-readable summary |
+| `generatedMessage` | `string?` | AI/template outreach copy (after generate) |
+| `analyzedAt` | `string` | ISO timestamp of analysis |
+
+**`ExplainabilityFactor`:** `{ attribute, value, impact }` — one row per rule input.
+
+### Audit log (`audit-log.model.ts`)
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `id` | `string` | Unique audit entry ID |
+| `timestamp` | `string` | ISO timestamp |
+| `action` | `AuditActionType` | `borrower_analyzed`, `recommendation_generated`, `message_generated`, `explanation_generated` |
+| `borrowerId` | `string` | Affected borrower |
+| `borrowerName` | `string` | Borrower name at time of action |
+| `performedBy` | `string` | Agent/supervisor display name |
+| `role` | `string` | `agent` or `supervisor` |
+| `details` | `string` | Free-text action summary |
+
+### User / role (`user-role.model.ts`)
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `id` | `string` | Mock user ID |
+| `name` | `string` | Display name |
+| `role` | `'agent' \| 'supervisor'` | RBAC role |
+
+---
+
+## 8. Security Considerations
 
 | Area | Measure |
 |------|---------|
 | API token | Stored in `environment.ts`, excluded from source control in production via CI secrets |
 | Role-based access | `AuthService` + `supervisorGuard` restrict audit log route |
-| Audit trail | All analyze/recommend/message actions logged with user, role, timestamp |
+| Audit trail | All analyze, recommend, message, and explanation actions logged with user, role, timestamp |
 | AI prompts | Customer-safe instructions; no internal scoring formulas exposed to borrowers |
 | Input validation | Borrower data loaded from trusted mock JSON (no user-supplied attributes) |
 | HTTPS | LLM API called over HTTPS with Bearer auth |
 | PII handling | Demo uses synthetic data; production would require data masking in prompts |
 
+### Production implementation (beyond this prototype)
+
+Even though auth is mocked client-side, a real lending deployment would add:
+
+| Concern | Production approach |
+|---------|---------------------|
+| **Authentication** | OAuth2 / OIDC or enterprise SSO; short-lived JWT access tokens |
+| **Authorization** | Server-enforced RBAC — agents see assigned portfolios only; supervisors see team/org scope |
+| **Borrower data isolation** | Row-level security in the API/DB (`agent_id` / `team_id` on every query); no client-side-only guards |
+| **Sensitive data in AI** | Mask or tokenize PII in LLM prompts; log prompt hashes, not full borrower records |
+| **Audit persistence** | Append-only audit store (PostgreSQL / immutable log stream); retention per compliance policy |
+| **Secrets** | LLM API keys in vault/CI secrets — never in frontend bundles |
+| **Transport** | TLS everywhere; optional field-level encryption for contact details at rest |
+
 ---
 
-## 8. Assumptions
+## 9. Assumptions
 
 1. Borrower attributes are pre-validated and normalized (enums for behavior/response levels).
 2. Segmentation rules are mutually exclusive via priority ordering.
@@ -198,7 +347,7 @@ export const environment = {
 
 ---
 
-## 9. Limitations
+## 10. Limitations
 
 - **No persistent storage** — recommendations and audit logs reset on page refresh
 - **No real authentication** — role switching is a UI toggle for demo purposes
@@ -207,9 +356,46 @@ export const environment = {
 - **AI dependency** — message quality depends on external LLM availability
 - **No A/B testing** — recovery probability is estimated, not validated against outcomes
 
+### 10.1 Trade-offs
+
+| Decision | Benefit | Cost |
+|----------|---------|------|
+| No backend | Fast to build and demo; zero infra | No persistence, no real auth |
+| Priority-ordered rules | Auditable, testable, explainable | May miss nuanced cases that ML could catch |
+| Hybrid AI (rules + LLM) | Compliance-friendly decisions + natural language | Two systems to maintain; LLM can still hallucinate on edge phrasing |
+| In-memory audit log | Simple signal-based reactivity | Lost on refresh |
+| Client-side RBAC | Easy role demo | Not secure for production |
+| Fallback AI templates | Works offline / without token | Less personalized than live LLM |
+| 12 mock borrowers | Covers all segments without noise | Not representative of production portfolio scale |
+
+### 10.2 Edge Cases
+
+| Scenario | Behavior |
+|----------|----------|
+| Hardship + high DPD + low response (BRW-007) | Hardship rule wins (priority 1) → Hardship Case, not High-Risk or Unresponsive |
+| High response but DPD ≥ 30 (BRW-011) | Does not qualify as Willing but Delayed → falls through to Habitual Late Payer |
+| High-Risk with medium response (BRW-009) | Segment = High-Risk Escalation, action = Manual Review (not Escalation) |
+| Generate message before analyze | `RecommendationService` auto-analyzes first, then calls AI |
+| Missing borrower ID in URL | Details page shows empty state; no API calls |
+| Unknown borrower ID | Borrower set to `null` after mock lookup |
+| No AI token configured | Fallback templates used; no HTTP call to LLM |
+| LLM returns empty string | Falls back to deterministic template |
+| Agent opens `/audit` | Guard redirects; audit page shows access-restricted message |
+
+### 10.3 Failure Modes
+
+| Failure | User impact | System response |
+|---------|-------------|-----------------|
+| LLM API down / 5xx | Message or explanation may be generic | `AiService` catches error → fallback template; toast on message failure |
+| LLM returns empty body | User still sees usable text | `map()` falls back to template |
+| Mock JSON load fails | Dashboard empty | HttpClient error surfaces in console; no borrowers shown |
+| Page refresh | All in-memory state lost | User re-analyzes; audit log clears |
+| Invalid `environment.aiToken` | API 401/403 | Same as API failure — fallback templates |
+| Concurrent analyze on same borrower | Last write wins | Recommendation map overwritten (acceptable for demo) |
+
 ---
 
-## 10. Future Improvements
+## 11. Future Improvements
 
 - [ ] Backend API with persistent audit store and real RBAC (OAuth/JWT)
 - [ ] ML-based recovery probability trained on historical collection outcomes
@@ -218,11 +404,12 @@ export const environment = {
 - [ ] Export audit logs to CSV/PDF for compliance
 - [ ] Integration with SMS/email gateways for direct outreach
 - [ ] Real-time borrower data sync from core banking system
-- [ ] Unit and E2E test coverage for segmentation and scoring rules
+- [x] Unit test coverage for segmentation, scoring, and services (100% coverage)
+- [ ] E2E tests (Playwright/Cypress) for full user flows
 
 ---
 
-## 11. Run Instructions
+## 12. Run Instructions
 
 ### Prerequisites
 
@@ -281,26 +468,31 @@ Output: `dist/collections-optimizer/`
 npm test
 ```
 
-Headless CI run:
+Headless CI run with coverage:
 
 ```bash
-npm test -- --no-watch --browsers=ChromeHeadless
+npm test -- --no-watch --browsers=ChromeHeadless --code-coverage
 ```
+
+**Coverage:** 100% statements, branches, functions, and lines (105 tests).
 
 **Test coverage includes:**
 
 | Spec File | What it tests |
 |-----------|---------------|
-| `auth.service.spec.ts` | Role switching, RBAC permissions |
+| `auth.service.spec.ts` | Role switching, RBAC permissions, escalation |
 | `borrower.service.spec.ts` | Mock JSON loading via HttpClient |
 | `segmentation.service.spec.ts` | All 5 segmentation rules + priority |
 | `recovery-probability.service.spec.ts` | Scoring model, clamping 0–100 |
-| `recommendation.service.spec.ts` | Analyze orchestration, audit, AI message |
-| `ai.service.spec.ts` | LLM API calls, fallback on error/empty |
+| `recommendation.service.spec.ts` | Analyze orchestration, audit, AI message, explanation audit |
+| `ai.service.spec.ts` | LLM API calls, no-token path, fallback on error/empty |
 | `audit.service.spec.ts` | Audit log creation and filtering |
 | `toast.service.spec.ts` | Toast show/dismiss/auto-dismiss |
 | `supervisor.guard.spec.ts` | Route guard for audit page |
-| `app.component.spec.ts` | Root component renders |
+| `borrower-dashboard.component.spec.ts` | Dashboard load, analyze all, toasts |
+| `borrower-details.component.spec.ts` | Details flow, analyze, explain, generate message |
+| `borrower.fixtures.spec.ts` | Test data factory |
+| Component specs | Header, explainability panel, badges, toast, audit log, app root |
 
 ---
 

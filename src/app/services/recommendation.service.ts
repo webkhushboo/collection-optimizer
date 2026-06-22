@@ -111,6 +111,19 @@ export class RecommendationService {
       );
   }
 
+  recordExplanationGenerated(
+    borrower: Borrower,
+    segment: string,
+    action: string
+  ): void {
+    this.audit.log(
+      'explanation_generated',
+      borrower.id,
+      borrower.name,
+      `AI explanation generated for ${segment} / ${action}`
+    );
+  }
+
   getExplainabilityContext(borrower: Borrower): string {
     const result = this.getRecommendation(borrower.id) ?? this.analyze(borrower);
     const lines = result.explainability.map(
