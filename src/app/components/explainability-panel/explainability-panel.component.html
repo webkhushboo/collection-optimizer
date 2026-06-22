@@ -1,0 +1,40 @@
+<div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+  <div class="px-6 py-4 border-b border-slate-100 bg-slate-50">
+    <h3 class="text-lg font-semibold text-slate-800">Explainability Panel</h3>
+    <p class="text-sm text-slate-500 mt-1">Why this recommendation was generated</p>
+  </div>
+  <div class="p-6">
+    @if (factors.length === 0) {
+      <p class="text-slate-500 text-sm">Run analysis to see explainability factors.</p>
+    } @else {
+      <div class="space-y-3">
+        @for (factor of factors; track factor.attribute + factor.value) {
+          <div class="flex items-start gap-3 p-3 rounded-lg bg-slate-50 border border-slate-100">
+            <div class="flex-1">
+              <div class="flex items-center gap-2">
+                <span class="font-medium text-slate-700">{{ factor.attribute }}</span>
+                <span class="text-indigo-600 font-mono text-sm">= {{ factor.value }}</span>
+              </div>
+              <p class="text-sm text-slate-500 mt-1">{{ factor.impact }}</p>
+            </div>
+          </div>
+        }
+      </div>
+
+      @if (segment && action) {
+        <div class="mt-6 p-4 rounded-lg bg-indigo-50 border border-indigo-100">
+          <p class="text-sm font-medium text-indigo-900">Therefore:</p>
+          <p class="text-indigo-800 mt-1">Segment = <strong>{{ segment }}</strong></p>
+          <p class="text-indigo-800">Recommended Action = <strong>{{ action }}</strong></p>
+        </div>
+      }
+
+      @if (aiExplanation) {
+        <div class="mt-4 p-4 rounded-lg bg-emerald-50 border border-emerald-100">
+          <p class="text-sm font-medium text-emerald-900 mb-2">AI Explanation</p>
+          <p class="text-sm text-emerald-800 whitespace-pre-line">{{ aiExplanation }}</p>
+        </div>
+      }
+    }
+  </div>
+</div>

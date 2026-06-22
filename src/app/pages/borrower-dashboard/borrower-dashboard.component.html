@@ -1,0 +1,160 @@
+<div class="bg-gradient-to-b from-indigo-50/60 via-slate-50 to-slate-50 min-h-full">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+    <div class="mb-8">
+      <div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
+        <div>
+          <p class="text-xs font-semibold text-indigo-600 uppercase tracking-widest mb-1">
+            Collections Intelligence
+          </p>
+          <h1 class="text-3xl font-bold text-slate-900 tracking-tight">Borrower Dashboard</h1>
+          <p class="text-slate-500 mt-2 max-w-xl">
+            AI-powered outreach recommendations for delinquent accounts — segment, prioritize, and act.
+          </p>
+        </div>
+        <div class="flex items-center gap-3 shrink-0">
+          @if (analyzedCount() === rows().length && rows().length > 0 && !analyzingAll()) {
+            <span
+              class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-sm font-medium bg-emerald-50 text-emerald-700 border border-emerald-200"
+            >
+              <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/>
+              </svg>
+              All {{ rows().length }} analyzed
+            </span>
+          }
+          <button (click)="analyzeAll()" [disabled]="analyzingAll()" class="btn-primary">
+            @if (analyzingAll()) {
+              <svg class="animate-spin w-4 h-4" fill="none" viewBox="0 0 24 24">
+                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
+                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"/>
+              </svg>
+              Analyzing...
+            } @else {
+              <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                  d="M13 10V3L4 14h7v7l9-11h-7z"/>
+              </svg>
+              {{ analyzedCount() === rows().length && rows().length > 0 ? 'Re-analyze All' : 'Analyze All' }}
+            }
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-5 mb-8">
+      <div class="stat-card">
+        <div class="absolute top-0 right-0 w-24 h-24 bg-indigo-50 rounded-full -translate-y-8 translate-x-8 opacity-60"></div>
+        <p class="text-sm font-medium text-slate-500">Total Borrowers</p>
+        <p class="text-4xl font-bold text-slate-900 mt-2">{{ rows().length }}</p>
+        <p class="text-xs text-slate-400 mt-1">Active delinquent accounts</p>
+      </div>
+      <div class="stat-card">
+        <div class="absolute top-0 right-0 w-24 h-24 bg-violet-50 rounded-full -translate-y-8 translate-x-8 opacity-60"></div>
+        <p class="text-sm font-medium text-slate-500">Analyzed</p>
+        <p class="text-4xl font-bold text-indigo-600 mt-2">{{ analyzedCount() }}</p>
+        <p class="text-xs text-slate-400 mt-1">Recommendations generated</p>
+      </div>
+      <div class="stat-card">
+        <div class="absolute top-0 right-0 w-24 h-24 bg-emerald-50 rounded-full -translate-y-8 translate-x-8 opacity-60"></div>
+        <p class="text-sm font-medium text-slate-500">Avg Recovery Probability</p>
+        <p class="text-4xl font-bold text-emerald-600 mt-2">{{ avgRecovery() }}%</p>
+        <p class="text-xs text-slate-400 mt-1">Across analyzed accounts</p>
+      </div>
+    </div>
+
+    <div class="table-shell">
+      <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+        <h2 class="font-semibold text-slate-800">Borrower Portfolio</h2>
+        <span class="text-xs text-slate-400 bg-slate-100 px-2.5 py-1 rounded-full font-medium">
+          {{ rows().length }} records
+        </span>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="min-w-full">
+          <thead>
+            <tr class="border-b border-slate-100 bg-slate-50/80">
+              <th class="px-6 py-3.5 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">Borrower</th>
+              <th class="px-6 py-3.5 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">DPD</th>
+              <th class="px-6 py-3.5 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">Amount</th>
+              <th class="px-6 py-3.5 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">Segment</th>
+              <th class="px-6 py-3.5 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">Action</th>
+              <th class="px-6 py-3.5 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider w-44">Recovery</th>
+              <th class="px-6 py-3.5 text-right text-xs font-semibold text-slate-500 uppercase tracking-wider"></th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100">
+            @for (row of rows(); track row.borrower.id) {
+              <tr class="hover:bg-indigo-50/30 transition-colors group">
+                <td class="px-6 py-4">
+                  <a [routerLink]="['/borrower', row.borrower.id]" class="flex items-center gap-3 group/link">
+                    <div class="w-9 h-9 rounded-full bg-gradient-to-br from-indigo-100 to-violet-100 flex items-center justify-center shrink-0">
+                      <span class="text-xs font-bold text-indigo-700">{{ initials(row.borrower.name) }}</span>
+                    </div>
+                    <div>
+                      <p class="font-semibold text-slate-800 group-hover/link:text-indigo-700 transition-colors">
+                        {{ row.borrower.name }}
+                      </p>
+                      <p class="text-xs text-slate-400 font-mono">{{ row.borrower.id }}</p>
+                    </div>
+                  </a>
+                </td>
+                <td class="px-6 py-4">
+                  <span class="inline-flex items-center px-2.5 py-1 rounded-lg text-sm font-semibold" [class]="dpdClass(row.borrower.daysPastDue)">
+                    {{ row.borrower.daysPastDue }}d
+                  </span>
+                </td>
+                <td class="px-6 py-4 text-sm font-semibold text-slate-700">
+                  {{ row.borrower.overdueAmount | currency:'INR':'symbol':'1.0-0' }}
+                </td>
+                <td class="px-6 py-4">
+                  @if (row.recommendation) {
+                    <app-segment-badge [segment]="row.recommendation.segment" />
+                  } @else {
+                    <span class="text-slate-300 text-sm italic">Not analyzed</span>
+                  }
+                </td>
+                <td class="px-6 py-4">
+                  @if (row.recommendation) {
+                    <app-action-badge [action]="row.recommendation.recommendedAction" />
+                  } @else {
+                    <span class="text-slate-300 text-sm italic">—</span>
+                  }
+                </td>
+                <td class="px-6 py-4">
+                  @if (row.recommendation) {
+                    <app-probability-bar [value]="row.recommendation.recoveryProbability" />
+                  } @else {
+                    <span class="text-slate-300 text-sm italic">—</span>
+                  }
+                </td>
+                <td class="px-6 py-4 text-right">
+                  <div class="flex items-center justify-end gap-2">
+                    @if (row.recommendation) {
+                      <span class="hidden sm:inline-flex items-center gap-1 text-xs font-medium text-emerald-600">
+                        <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/>
+                        </svg>
+                        Done
+                      </span>
+                      <a [routerLink]="['/borrower', row.borrower.id]" class="btn-secondary !px-3 !py-1.5 !text-xs">
+                        View Details
+                      </a>
+                    } @else {
+                      <button
+                        (click)="analyze(row.borrower)"
+                        [disabled]="analyzingId() === row.borrower.id"
+                        class="btn-ghost"
+                      >
+                        {{ analyzingId() === row.borrower.id ? 'Analyzing...' : 'Analyze' }}
+                      </button>
+                    }
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,154 @@
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+  <a routerLink="/dashboard" class="text-sm text-indigo-600 hover:text-indigo-800 mb-4 inline-block">
+    ← Back to Dashboard
+  </a>
+
+  @if (loading()) {
+    <p class="text-slate-500">Loading borrower...</p>
+  } @else if (!borrower()) {
+    <p class="text-red-600">Borrower not found.</p>
+  } @else {
+    <div class="mb-8">
+      <h1 class="text-2xl font-bold text-slate-900">{{ borrower()!.name }}</h1>
+      <p class="text-slate-500">{{ borrower()!.id }}</p>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <div class="lg:col-span-2 space-y-6">
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-6">
+          <h2 class="text-lg font-semibold text-slate-800 mb-4">Borrower Information</h2>
+          <dl class="grid grid-cols-2 gap-4 text-sm">
+            <div>
+              <dt class="text-slate-500">Email</dt>
+              <dd class="font-medium text-slate-800">{{ borrower()!.email }}</dd>
+            </div>
+            <div>
+              <dt class="text-slate-500">Phone</dt>
+              <dd class="font-medium text-slate-800">{{ borrower()!.phone }}</dd>
+            </div>
+            <div>
+              <dt class="text-slate-500">Days Past Due</dt>
+              <dd class="font-medium text-slate-800">{{ borrower()!.daysPastDue }}</dd>
+            </div>
+            <div>
+              <dt class="text-slate-500">Overdue Amount</dt>
+              <dd class="font-medium text-slate-800">
+                {{ borrower()!.overdueAmount | currency:'INR':'symbol':'1.0-0' }}
+              </dd>
+            </div>
+            <div>
+              <dt class="text-slate-500">Payment Behavior</dt>
+              <dd class="font-medium text-slate-800 capitalize">{{ borrower()!.priorPaymentBehavior }}</dd>
+            </div>
+            <div>
+              <dt class="text-slate-500">Response History</dt>
+              <dd class="font-medium text-slate-800 capitalize">{{ borrower()!.responseHistory }}</dd>
+            </div>
+            <div>
+              <dt class="text-slate-500">Preferred Channel</dt>
+              <dd class="font-medium text-slate-800 uppercase">{{ borrower()!.preferredChannel }}</dd>
+            </div>
+            <div>
+              <dt class="text-slate-500">Repayment Promises</dt>
+              <dd class="font-medium text-slate-800">{{ borrower()!.repaymentPromises }}</dd>
+            </div>
+            <div>
+              <dt class="text-slate-500">Hardship Indicator</dt>
+              <dd class="font-medium" [class]="borrower()!.hardshipIndicator ? 'text-red-600' : 'text-emerald-600'">
+                {{ borrower()!.hardshipIndicator ? 'Yes' : 'No' }}
+              </dd>
+            </div>
+          </dl>
+        </div>
+
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-6">
+          <div class="flex items-center justify-between mb-4">
+            <h2 class="text-lg font-semibold text-slate-800">Recommendation</h2>
+            <div class="flex gap-2">
+              <button
+                (click)="analyze()"
+                [disabled]="actionLoading()"
+                class="px-4 py-2 bg-indigo-600 text-white text-sm font-medium rounded-lg hover:bg-indigo-700 disabled:opacity-50 transition-colors"
+              >
+                Analyze
+              </button>
+              <button
+                (click)="explain()"
+                [disabled]="actionLoading() || !recommendation()"
+                class="px-4 py-2 border border-slate-300 text-slate-700 text-sm font-medium rounded-lg hover:bg-slate-50 disabled:opacity-50 transition-colors"
+              >
+                Why?
+              </button>
+              <button
+                (click)="generateMessage()"
+                [disabled]="messageLoading() || !recommendation()"
+                class="px-4 py-2 border border-emerald-300 text-emerald-700 text-sm font-medium rounded-lg bg-emerald-50 hover:bg-emerald-100 disabled:opacity-50 transition-colors"
+              >
+                {{ messageLoading() ? 'Generating...' : 'Generate Message' }}
+              </button>
+            </div>
+          </div>
+
+          @if (recommendation()) {
+            <div class="grid grid-cols-2 gap-4">
+              <div>
+                <p class="text-sm text-slate-500">Segment</p>
+                <div class="mt-1">
+                  <app-segment-badge [segment]="recommendation()!.segment" />
+                </div>
+              </div>
+              <div>
+                <p class="text-sm text-slate-500">Recommended Action</p>
+                <div class="mt-1">
+                  <app-action-badge [action]="recommendation()!.recommendedAction" />
+                </div>
+              </div>
+              <div>
+                <p class="text-sm text-slate-500">Best Channel</p>
+                <p class="font-medium text-slate-800 mt-1">{{ recommendation()!.bestChannel }}</p>
+              </div>
+              <div>
+                <p class="text-sm text-slate-500">Best Time</p>
+                <p class="font-medium text-slate-800 mt-1">{{ recommendation()!.bestTime }}</p>
+              </div>
+              <div class="col-span-2">
+                <p class="text-sm text-slate-500">Recovery Probability</p>
+                <div class="mt-2">
+                  <app-probability-bar [value]="recommendation()!.recoveryProbability" />
+                </div>
+              </div>
+              <div class="col-span-2">
+                <p class="text-sm text-slate-500">Last Analyzed</p>
+                <p class="font-medium text-slate-800 mt-1">
+                  {{ recommendation()!.analyzedAt | date:'medium' }}
+                </p>
+              </div>
+            </div>
+          } @else {
+            <p class="text-slate-500 text-sm">Click Analyze to generate a recommendation.</p>
+          }
+        </div>
+
+        @if (recommendation()?.generatedMessage) {
+          <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-6">
+            <h2 class="text-lg font-semibold text-slate-800 mb-4">AI Generated Message</h2>
+            <div class="p-4 bg-slate-50 rounded-lg border border-slate-100">
+              <p class="text-sm text-slate-700 whitespace-pre-line leading-relaxed">
+                {{ recommendation()!.generatedMessage }}
+              </p>
+            </div>
+          </div>
+        }
+      </div>
+
+      <div>
+        <app-explainability-panel
+          [factors]="recommendation()?.explainability ?? []"
+          [segment]="recommendation()?.segment ?? ''"
+          [action]="recommendation()?.recommendedAction ?? ''"
+          [aiExplanation]="aiExplanation()"
+        />
+      </div>
+    </div>
+  }
+</div>

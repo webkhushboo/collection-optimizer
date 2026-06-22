@@ -1,0 +1,63 @@
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+  @if (!auth.canViewAuditLog()) {
+    <div class="bg-amber-50 border border-amber-200 rounded-xl p-6 text-center">
+      <p class="text-amber-800 font-medium">Access Restricted</p>
+      <p class="text-amber-700 text-sm mt-1">
+        Audit logs are only available to supervisors. Switch role to Supervisor in the header.
+      </p>
+      <a routerLink="/dashboard" class="text-indigo-600 text-sm mt-4 inline-block hover:underline">
+        Return to Dashboard
+      </a>
+    </div>
+  } @else {
+    <div class="mb-8">
+      <h1 class="text-2xl font-bold text-slate-900">Audit Log</h1>
+      <p class="text-slate-500 mt-1">Complete history of system actions and recommendations</p>
+    </div>
+
+    <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+      @if (audit.auditLogs().length === 0) {
+        <div class="p-12 text-center text-slate-500">
+          <p>No audit entries yet. Analyze borrowers to generate audit records.</p>
+        </div>
+      } @else {
+        <div class="overflow-x-auto">
+          <table class="min-w-full divide-y divide-slate-200">
+            <thead class="bg-slate-50">
+              <tr>
+                <th class="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase">Timestamp</th>
+                <th class="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase">Action</th>
+                <th class="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase">Borrower</th>
+                <th class="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase">Performed By</th>
+                <th class="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase">Details</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-200">
+              @for (log of audit.auditLogs(); track log.id) {
+                <tr class="hover:bg-slate-50">
+                  <td class="px-6 py-4 whitespace-nowrap text-sm text-slate-600">
+                    {{ log.timestamp | date:'medium' }}
+                  </td>
+                  <td class="px-6 py-4 whitespace-nowrap">
+                    <span [class]="actionClass(log.action)">{{ formatAction(log.action) }}</span>
+                  </td>
+                  <td class="px-6 py-4 whitespace-nowrap text-sm">
+                    <a [routerLink]="['/borrower', log.borrowerId]" class="text-indigo-600 hover:underline">
+                      {{ log.borrowerName }}
+                    </a>
+                    <p class="text-xs text-slate-400">{{ log.borrowerId }}</p>
+                  </td>
+                  <td class="px-6 py-4 whitespace-nowrap text-sm text-slate-600">
+                    {{ log.performedBy }}
+                    <span class="text-xs text-slate-400 capitalize">({{ log.role }})</span>
+                  </td>
+                  <td class="px-6 py-4 text-sm text-slate-600 max-w-md">{{ log.details }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </div>
+  }
+</div>
