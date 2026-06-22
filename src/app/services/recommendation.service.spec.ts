@@ -29,7 +29,7 @@ describe('RecommendationService', () => {
     audit = TestBed.inject(AuditService);
   });
 
-  it('should analyze borrower and store recommendation', () => {
+  it('should analyze willing but delayed borrower with SMS reminder', () => {
     const borrower = createBorrower({
       id: 'BRW-001',
       responseHistory: 'high',
@@ -39,12 +39,25 @@ describe('RecommendationService', () => {
 
     const result = service.analyze(borrower);
 
-    expect(result.borrowerId).toBe('BRW-001');
     expect(result.segment).toBe('Willing but Delayed');
     expect(result.recommendedAction).toBe('SMS Reminder');
     expect(result.bestChannel).toBe('SMS');
-    expect(result.recoveryProbability).toBeGreaterThan(0);
+    expect(result.bestTime).toContain('9:00 AM');
     expect(service.getRecommendation('BRW-001')).toEqual(result);
+  });
+
+  it('should recommend email reminder for willing but delayed email preference', () => {
+    const result = service.analyze(
+      createBorrower({
+        responseHistory: 'high',
+        daysPastDue: 15,
+        preferredChannel: 'email',
+      })
+    );
+
+    expect(result.recommendedAction).toBe('Email Reminder');
+    expect(result.bestChannel).toBe('Email');
+    expect(result.bestTime).toContain('8:00 AM');
   });
 
   it('should write audit logs on analyze', () => {
@@ -57,16 +70,109 @@ describe('RecommendationService', () => {
     expect(logs.some((l) => l.action === 'recommendation_generated')).toBeTrue();
   });
 
-  it('should recommend hardship support for hardship segment with low DPD', () => {
-    const borrower = createBorrower({
-      hardshipIndicator: true,
-      daysPastDue: 30,
-    });
+  it('should recommend hardship support when hardship DPD is 60 or less', () => {
+    const result = service.analyze(
+      createBorrower({ hardshipIndicator: true, daysPastDue: 30 })
+    );
 
-    const result = service.analyze(borrower);
     expect(result.segment).toBe('Hardship Case');
     expect(result.recommendedAction).toBe('Hardship Support');
     expect(result.bestChannel).toBe('Phone');
+    expect(result.bestTime).toContain('2:00 PM');
+  });
+
+  it('should recommend payment plan for hardship case with high DPD', () => {
+    const result = service.analyze(
+      createBorrower({ hardshipIndicator: true, daysPastDue: 65 })
+    );
+
+    expect(result.recommendedAction).toBe('Payment Plan Offer');
+  });
+
+  it('should escalate high-risk borrowers with low response history', () => {
+    const result = service.analyze(
+      createBorrower({
+        daysPastDue: 95,
+        overdueAmount: 75000,
+        responseHistory: 'low',
+      })
+    );
+
+    expect(result.segment).toBe('High-Risk Escalation');
+    expect(result.recommendedAction).toBe('Escalation');
+    expect(result.bestTime).toContain('10:00 AM');
+  });
+
+  it('should manual review high-risk borrowers with non-low response', () => {
+    const result = service.analyze(
+      createBorrower({
+        daysPastDue: 100,
+        overdueAmount: 60000,
+        responseHistory: 'medium',
+      })
+    );
+
+    expect(result.recommendedAction).toBe('Manual Review');
+  });
+
+  it('should escalate unresponsive borrowers when DPD exceeds 60', () => {
+    const result = service.analyze(
+      createBorrower({ responseHistory: 'low', daysPastDue: 70 })
+    );
+
+    expect(result.segment).toBe('Unresponsive');
+    expect(result.recommendedAction).toBe('Escalation');
+  });
+
+  it('should agent call unresponsive borrowers with moderate DPD', () => {
+    const result = service.analyze(
+      createBorrower({ responseHistory: 'low', daysPastDue: 45 })
+    );
+
+    expect(result.recommendedAction).toBe('Agent Call');
+    expect(result.bestChannel).toBe('Phone');
+  });
+
+  it('should offer payment plan for habitual late payers with broken promises', () => {
+    const result = service.analyze(
+      createBorrower({
+        responseHistory: 'medium',
+        daysPastDue: 40,
+        repaymentPromises: 3,
+        priorPaymentBehavior: 'poor',
+      })
+    );
+
+    expect(result.segment).toBe('Habitual Late Payer');
+    expect(result.recommendedAction).toBe('Payment Plan Offer');
+  });
+
+  it('should agent call habitual late payers with fewer broken promises', () => {
+    const result = service.analyze(
+      createBorrower({
+        responseHistory: 'medium',
+        daysPastDue: 40,
+        repaymentPromises: 1,
+        priorPaymentBehavior: 'poor',
+      })
+    );
+
+    expect(result.recommendedAction).toBe('Agent Call');
+  });
+
+  it('should resolve mail channel for payment plan offers', () => {
+    const result = service.analyze(
+      createBorrower({
+        responseHistory: 'medium',
+        daysPastDue: 40,
+        repaymentPromises: 2,
+        preferredChannel: 'mail',
+        priorPaymentBehavior: 'poor',
+      })
+    );
+
+    expect(result.bestChannel).toBe('Mail');
+    expect(result.bestTime).toContain('11:00 AM');
   });
 
   it('should generate message via AI service and persist it', () => {
@@ -85,6 +191,19 @@ describe('RecommendationService', () => {
     expect(logs.some((l) => l.action === 'message_generated')).toBeTrue();
   });
 
+  it('should analyze before generating message when recommendation is missing', () => {
+    const borrower = createBorrower({
+      id: 'BRW-010',
+      responseHistory: 'high',
+      daysPastDue: 10,
+    });
+
+    service.generateMessageForBorrower(borrower).subscribe();
+
+    expect(service.getRecommendation('BRW-010')).toBeTruthy();
+    expect(aiSpy.generateMessage).toHaveBeenCalled();
+  });
+
   it('should build explainability context with segment and action', () => {
     const borrower = createBorrower({
       id: 'BRW-004',
@@ -97,5 +216,37 @@ describe('RecommendationService', () => {
     expect(context).toContain('Segment = Willing but Delayed');
     expect(context).toContain('Recommended Action = SMS Reminder');
     expect(context).toContain('Recovery Probability');
+  });
+
+  it('should reuse existing recommendation in explainability context', () => {
+    const borrower = createBorrower({
+      id: 'BRW-011',
+      responseHistory: 'high',
+      daysPastDue: 8,
+    });
+    service.analyze(borrower);
+
+    const context = service.getExplainabilityContext(borrower);
+
+    expect(context).toContain('Best Channel = SMS');
+  });
+
+  it('should default to manual review for unknown segments', () => {
+    const borrower = createBorrower();
+    const action = (service as unknown as { resolveAction: (s: string, b: typeof borrower) => string })
+      .resolveAction('Unknown Segment', borrower);
+
+    expect(action).toBe('Manual Review');
+  });
+
+  it('should default channel to email for unknown preferred channels on payment plan', () => {
+    const borrower = createBorrower({ preferredChannel: 'unknown' as never });
+    const channel = (
+      service as unknown as {
+        resolveChannel: (b: typeof borrower, a: string) => string;
+      }
+    ).resolveChannel(borrower, 'Payment Plan Offer');
+
+    expect(channel).toBe('Email');
   });
 });

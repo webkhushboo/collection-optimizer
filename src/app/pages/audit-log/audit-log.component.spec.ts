@@ -44,5 +44,6 @@ describe('AuditLogComponent', () => {
 
   it('should format action labels', () => {
     expect(component.formatAction('borrower_analyzed')).toBe('Borrower Analyzed');
+    expect(component.actionClass('unknown_action')).toContain('slate');
   });
 });

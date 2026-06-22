@@ -68,4 +68,16 @@ describe('RecoveryProbabilityService', () => {
     expect(high).toBeLessThanOrEqual(100);
     expect(high).toBeGreaterThanOrEqual(0);
   });
+
+  it('should apply fair payment and medium response adjustments', () => {
+    const score = service.calculate(
+      createBorrower({
+        priorPaymentBehavior: 'fair',
+        responseHistory: 'medium',
+        daysPastDue: 35,
+        repaymentPromises: 1,
+      })
+    );
+    expect(score).toBe(45);
+  });
 });

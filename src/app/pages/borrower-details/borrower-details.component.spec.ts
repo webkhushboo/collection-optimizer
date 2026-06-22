@@ -2,9 +2,10 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter, ActivatedRoute } from '@angular/router';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { of } from 'rxjs';
+import { of, throwError } from 'rxjs';
 import { BorrowerDetailsComponent } from './borrower-details.component';
 import { AiService } from '../../services/ai.service';
+import { RecommendationService } from '../../services/recommendation.service';
 import { createBorrower } from '../../testing/borrower.fixtures';
 
 describe('BorrowerDetailsComponent', () => {
@@ -64,5 +65,105 @@ describe('BorrowerDetailsComponent', () => {
     component.explain();
     expect(aiSpy.explainRecommendation).toHaveBeenCalled();
     expect(component.aiExplanation()).toBe('AI explanation text');
+  });
+
+  it('should generate outreach message via recommendation service', () => {
+    const recommendation = TestBed.inject(RecommendationService);
+    spyOn(recommendation, 'generateMessageForBorrower').and.returnValue(of('Outreach copy'));
+
+    component.analyze();
+    component.generateMessage();
+
+    expect(recommendation.generateMessageForBorrower).toHaveBeenCalled();
+  });
+
+  it('should show error toast when message generation fails', () => {
+    const recommendation = TestBed.inject(RecommendationService);
+    spyOn(recommendation, 'generateMessageForBorrower').and.returnValue(
+      throwError(() => new Error('failed'))
+    );
+
+    component.analyze();
+    component.generateMessage();
+
+    expect(component.messageLoading()).toBeFalse();
+  });
+
+  it('should no-op analyze, explain, and generateMessage when borrower is missing', () => {
+    component.borrower.set(null);
+
+    component.analyze();
+    component.explain();
+    component.generateMessage();
+
+    expect(component.recommendation()).toBeNull();
+    expect(component.aiExplanation()).toBe('');
+    expect(component.messageLoading()).toBeFalse();
+    expect(aiSpy.explainRecommendation).not.toHaveBeenCalled();
+  });
+
+  it('should set recommendation to null when stored recommendation is missing after message generation', () => {
+    const recommendation = TestBed.inject(RecommendationService);
+    component.analyze();
+    spyOn(recommendation, 'generateMessageForBorrower').and.returnValue(of('Outreach copy'));
+    spyOn(recommendation, 'getRecommendation').and.returnValue(undefined);
+
+    component.generateMessage();
+
+    expect(component.recommendation()).toBeNull();
+    expect(component.messageLoading()).toBeFalse();
+  });
+});
+
+describe('BorrowerDetailsComponent without route id', () => {
+  it('should handle missing borrower id', async () => {
+    await TestBed.configureTestingModule({
+      imports: [BorrowerDetailsComponent],
+      providers: [
+        provideRouter([]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        {
+          provide: ActivatedRoute,
+          useValue: { snapshot: { paramMap: { get: () => null } } },
+        },
+      ],
+    }).compileComponents();
+
+    const fixture = TestBed.createComponent(BorrowerDetailsComponent);
+    fixture.detectChanges();
+
+    expect(fixture.componentInstance.loading()).toBeFalse();
+    expect(fixture.componentInstance.borrower()).toBeNull();
+  });
+});
+
+describe('BorrowerDetailsComponent with unknown borrower id', () => {
+  it('should set borrower to null when id is not found', async () => {
+    await TestBed.configureTestingModule({
+      imports: [BorrowerDetailsComponent],
+      providers: [
+        provideRouter([]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        {
+          provide: ActivatedRoute,
+          useValue: { snapshot: { paramMap: { get: () => 'BRW-999' } } },
+        },
+      ],
+    }).compileComponents();
+
+    const fixture = TestBed.createComponent(BorrowerDetailsComponent);
+    const httpMock = TestBed.inject(HttpTestingController);
+    fixture.detectChanges();
+
+    httpMock.expectOne('assets/mock-borrowers.json').flush([
+      createBorrower({ id: 'BRW-001', name: 'Priya Sharma' }),
+    ]);
+    fixture.detectChanges();
+
+    expect(fixture.componentInstance.borrower()).toBeNull();
+    expect(fixture.componentInstance.loading()).toBeFalse();
+    httpMock.verify();
   });
 });

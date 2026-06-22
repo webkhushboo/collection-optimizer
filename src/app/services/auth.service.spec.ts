@@ -36,4 +36,10 @@ describe('AuthService', () => {
     expect(service.canAnalyze()).toBeTrue();
     expect(service.canGenerateMessage()).toBeTrue();
   });
+
+  it('should allow escalation only for supervisors', () => {
+    expect(service.canEscalate()).toBeFalse();
+    service.switchRole('supervisor');
+    expect(service.canEscalate()).toBeTrue();
+  });
 });

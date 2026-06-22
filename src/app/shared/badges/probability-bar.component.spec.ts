@@ -29,5 +29,12 @@ describe('ProbabilityBarComponent', () => {
   it('should use low recovery colors below 40', () => {
     component.value = 20;
     expect(component.barColor).toContain('red');
+    expect(component.textColor).toContain('red');
+  });
+
+  it('should use medium recovery colors between 40 and 69', () => {
+    component.value = 55;
+    expect(component.barColor).toContain('amber');
+    expect(component.textColor).toContain('amber');
   });
 });

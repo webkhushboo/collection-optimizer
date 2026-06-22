@@ -16,6 +16,11 @@ describe('ToastService', () => {
     expect(service.items()[0].type).toBe('success');
   });
 
+  it('should default toast type to success when omitted', () => {
+    service.show('Default type toast');
+    expect(service.items()[0].type).toBe('success');
+  });
+
   it('should dismiss a toast by id', () => {
     service.show('Temporary message', 'info');
     const id = service.items()[0].id;
