@@ -20,7 +20,7 @@ describe('SegmentBadgeComponent', () => {
   });
 
   it('should apply hardship color class', () => {
-    expect(fixture.componentInstance.badgeClass).toContain('blue');
+    expect(fixture.componentInstance.badgeClass).toContain('sky');
   });
 
   it('should use default styling for unknown segment', () => {

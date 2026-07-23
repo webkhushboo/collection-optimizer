@@ -32,10 +32,12 @@ describe('ToastComponent', () => {
 
   it('should return correct toast class and icon', () => {
     expect(component.toastClass('success')).toContain('emerald');
-    expect(component.toastClass('info')).toContain('indigo');
+    expect(component.toastClass('info')).toContain('slate');
     expect(component.toastClass('error')).toContain('red');
-    expect(component.toastClass('unknown')).toContain('indigo');
+    expect(component.toastClass('warning')).toContain('amber');
+    expect(component.toastClass('unknown')).toContain('slate');
     expect(component.icon('error')).toBe('!');
     expect(component.icon('info')).toBe('ℹ');
+    expect(component.icon('warning')).toBe('⚠');
   });
 });

@@ -1,3 +1,11 @@
+import {
+  DecisionSource,
+  ExecutionStatus,
+  RiskBand,
+  BusinessPolicy,
+  ReasoningStage,
+} from './decision.model';
+
 export type BorrowerSegment =
   | 'Willing but Delayed'
   | 'Habitual Late Payer'
@@ -33,4 +41,21 @@ export interface RecommendationResult {
   reasoningSummary: string;
   generatedMessage?: string;
   analyzedAt: string;
+  riskScore: number;
+  riskBand: RiskBand;
+  confidence: number;
+  expectedRecoveryAmount: number;
+  policy: BusinessPolicy;
+  decisionSource: DecisionSource;
+  /** True when human approval is required before execution */
+  requiresApproval: boolean;
+  executionStatus: ExecutionStatus;
+  reasoningPipeline: ReasoningStage[];
+  expectedOutcome: string;
+  previousAction?: RecommendedAction;
+  nextScheduledAction?: string;
+  approvedAt?: string;
+  executedAt?: string;
+  monitoredAt?: string;
+  completedAt?: string;
 }

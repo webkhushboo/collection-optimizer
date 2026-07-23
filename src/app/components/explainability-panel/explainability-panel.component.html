@@ -1,38 +1,73 @@
-<div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-  <div class="px-6 py-4 border-b border-slate-100 bg-slate-50">
-    <h3 class="text-lg font-semibold text-slate-800">Explainability Panel</h3>
-    <p class="text-sm text-slate-500 mt-1">Why this recommendation was generated</p>
+<div class="panel overflow-hidden">
+  <div class="panel-header">
+    <h3 class="section-title">Decision Reasoning Pipeline</h3>
+    <p class="muted">Signals → Risk → Behavior → Policy → Decision → Recovery → Confidence</p>
   </div>
-  <div class="p-6">
-    @if (factors.length === 0) {
-      <p class="text-slate-500 text-sm">Run analysis to see explainability factors.</p>
+  <div class="p-4">
+    @if (pipeline.length === 0 && factors.length === 0) {
+      <p class="text-slate-500 text-sm">Run analysis to see the reasoning pipeline.</p>
     } @else {
-      <div class="space-y-3">
-        @for (factor of factors; track factor.attribute + factor.value) {
-          <div class="flex items-start gap-3 p-3 rounded-lg bg-slate-50 border border-slate-100">
-            <div class="flex-1">
-              <div class="flex items-center gap-2">
-                <span class="font-medium text-slate-700">{{ factor.attribute }}</span>
-                <span class="text-indigo-600 font-mono text-sm">= {{ factor.value }}</span>
+      @if (pipeline.length > 0) {
+        <ol class="space-y-3 mb-5">
+          @for (stage of pipeline; track stage.id; let i = $index) {
+            <li class="flex gap-3">
+              <div class="flex flex-col items-center">
+                <span
+                  class="w-6 h-6 rounded-full bg-teal-800 text-white text-[11px] font-semibold flex items-center justify-center"
+                >
+                  {{ i + 1 }}
+                </span>
+                @if (i < pipeline.length - 1) {
+                  <span class="w-px flex-1 bg-slate-200 my-1"></span>
+                }
               </div>
-              <p class="text-sm text-slate-500 mt-1">{{ factor.impact }}</p>
-            </div>
+              <div class="pb-2">
+                <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                  {{ stage.label }}
+                </p>
+                <p class="text-sm font-medium text-slate-900">{{ stage.summary }}</p>
+                <p class="text-sm text-slate-600 mt-0.5">{{ stage.detail }}</p>
+              </div>
+            </li>
+          }
+        </ol>
+      }
+
+      @if (factors.length > 0) {
+        <div class="mb-4">
+          <p class="section-title mb-2">Signal detail</p>
+          <div class="space-y-2">
+            @for (factor of factors; track factor.attribute + factor.value) {
+              <div class="p-2.5 rounded-xl border border-slate-200/80 bg-slate-50/80">
+                <div class="flex items-center gap-2 text-sm">
+                  <span class="font-medium text-slate-700">{{ factor.attribute }}</span>
+                  <span class="text-slate-500 font-mono text-xs">= {{ factor.value }}</span>
+                </div>
+                <p class="text-xs text-slate-500 mt-1">{{ factor.impact }}</p>
+              </div>
+            }
           </div>
-        }
-      </div>
+        </div>
+      }
 
       @if (segment && action) {
-        <div class="mt-6 p-4 rounded-lg bg-indigo-50 border border-indigo-100">
-          <p class="text-sm font-medium text-indigo-900">Therefore:</p>
-          <p class="text-indigo-800 mt-1">Segment = <strong>{{ segment }}</strong></p>
-          <p class="text-indigo-800">Recommended Action = <strong>{{ action }}</strong></p>
+        <div class="p-3 rounded-xl border border-teal-200/70 bg-teal-50/40">
+          <p class="text-xs font-semibold uppercase tracking-wide text-teal-800/80">Decision</p>
+          <p class="text-sm text-slate-800 mt-1">
+            Segment <strong>{{ segment }}</strong> · Action <strong>{{ action }}</strong>
+            @if (confidence) {
+              · Confidence <strong>{{ confidence }}%</strong>
+            }
+          </p>
         </div>
       }
 
       @if (aiExplanation) {
-        <div class="mt-4 p-4 rounded-lg bg-emerald-50 border border-emerald-100">
-          <p class="text-sm font-medium text-emerald-900 mb-2">AI Explanation</p>
-          <p class="text-sm text-emerald-800 whitespace-pre-line">{{ aiExplanation }}</p>
+        <div class="mt-3 p-3 rounded border border-slate-200 bg-slate-50">
+          <p class="text-xs font-semibold uppercase tracking-wide text-slate-500 mb-1">
+            Natural language explanation
+          </p>
+          <p class="text-sm text-slate-700 whitespace-pre-line">{{ aiExplanation }}</p>
         </div>
       }
     }

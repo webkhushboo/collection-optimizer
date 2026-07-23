@@ -1,56 +1,57 @@
-<header class="sticky top-0 z-50 bg-white/80 backdrop-blur-lg border-b border-slate-200/80">
-  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-    <div class="flex items-center justify-between h-16">
-      <div class="flex items-center gap-10">
-        <a routerLink="/dashboard" class="flex items-center gap-3 group">
+<header class="sticky top-0 z-50 border-b border-slate-200/60 bg-white/80 backdrop-blur-xl">
+  <div class="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8">
+    <div class="flex items-center justify-between h-14">
+      <div class="flex items-center gap-8 min-w-0">
+        <a routerLink="/dashboard" class="flex items-center gap-2.5 group min-w-0">
           <div
-            class="w-9 h-9 bg-gradient-to-br from-indigo-600 to-violet-600 rounded-xl flex items-center justify-center shadow-md shadow-indigo-200 group-hover:shadow-lg transition-shadow"
+            class="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-teal-700 transition-transform duration-200 group-hover:scale-105"
           >
-            <svg class="w-5 h-5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
-            </svg>
+            <span class="text-xs font-bold tracking-tight text-white">CS</span>
           </div>
-          <div>
-            <span class="font-bold text-slate-900 text-sm tracking-tight">Collections Optimizer</span>
-            <p class="text-[10px] text-slate-400 font-medium uppercase tracking-wider">AI Strategy Engine</p>
-          </div>
+          <span class="truncate text-sm font-semibold tracking-tight text-slate-900">
+            Collections Strategy
+          </span>
         </a>
 
-        <nav class="hidden sm:flex items-center gap-1">
+        <nav class="hidden sm:flex items-center gap-1 p-1 rounded-xl bg-slate-100/70">
           <a
             routerLink="/dashboard"
-            routerLinkActive="bg-indigo-50 text-indigo-700 shadow-sm"
+            routerLinkActive="bg-white text-slate-900 shadow-sm"
             [routerLinkActiveOptions]="{ exact: false }"
-            class="px-4 py-2 rounded-lg text-sm font-medium text-slate-600 hover:bg-slate-50 transition-all"
+            class="px-3 py-1.5 rounded-lg text-sm font-medium text-slate-600 hover:text-slate-900 transition-all duration-200"
           >
-            Dashboard
+            Operations
           </a>
           @if (auth.canViewAuditLog()) {
             <a
               routerLink="/audit"
-              routerLinkActive="bg-indigo-50 text-indigo-700 shadow-sm"
-              class="px-4 py-2 rounded-lg text-sm font-medium text-slate-600 hover:bg-slate-50 transition-all"
+              routerLinkActive="bg-white text-slate-900 shadow-sm"
+              class="px-3 py-1.5 rounded-lg text-sm font-medium text-slate-600 hover:text-slate-900 transition-all duration-200"
             >
-              Audit Log
+              Governance
             </a>
           }
         </nav>
       </div>
 
-      <div class="flex items-center gap-4">
-        <div class="flex items-center bg-slate-100 rounded-xl p-1 gap-0.5">
-          <button (click)="setRole('agent')" [class]="roleButtonClass('agent')">Agent</button>
-          <button (click)="setRole('supervisor')" [class]="roleButtonClass('supervisor')">Supervisor</button>
+      <div class="flex items-center gap-3">
+        <div class="flex items-center bg-slate-100/80 rounded-xl p-0.5 gap-0.5" role="group" aria-label="Switch role">
+          <button type="button" (click)="setRole('agent')" [class]="roleButtonClass('agent')">Agent</button>
+          <button type="button" (click)="setRole('supervisor')" [class]="roleButtonClass('supervisor')">
+            Supervisor
+          </button>
         </div>
 
-        <div class="hidden sm:flex items-center gap-2 pl-3 border-l border-slate-200">
-          <div class="w-8 h-8 rounded-full bg-gradient-to-br from-slate-200 to-slate-300 flex items-center justify-center">
-            <span class="text-xs font-bold text-slate-600">{{ initials() }}</span>
+        <div class="hidden sm:flex items-center gap-2.5 pl-3 border-l border-slate-200/80">
+          <div
+            class="w-8 h-8 rounded-xl flex items-center justify-center"
+            style="background: linear-gradient(145deg, #ccfbf1 0%, #e0f2fe 100%)"
+          >
+            <span class="text-xs font-bold text-teal-800">{{ initials() }}</span>
           </div>
-          <div class="text-sm">
-            <p class="font-semibold text-slate-800 leading-tight">{{ auth.user().name }}</p>
-            <p class="text-xs text-slate-400 capitalize">{{ auth.role() }}</p>
+          <div class="text-sm leading-tight">
+            <p class="font-semibold text-slate-800">{{ auth.user().name }}</p>
+            <p class="text-[11px] text-slate-500 capitalize">{{ auth.role() }}</p>
           </div>
         </div>
       </div>

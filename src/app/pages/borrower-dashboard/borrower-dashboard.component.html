@@ -1,160 +1,693 @@
-<div class="bg-gradient-to-b from-indigo-50/60 via-slate-50 to-slate-50 min-h-full">
-  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-    <div class="mb-8">
-      <div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
-        <div>
-          <p class="text-xs font-semibold text-indigo-600 uppercase tracking-widest mb-1">
-            Collections Intelligence
-          </p>
-          <h1 class="text-3xl font-bold text-slate-900 tracking-tight">Borrower Dashboard</h1>
-          <p class="text-slate-500 mt-2 max-w-xl">
-            AI-powered outreach recommendations for delinquent accounts — segment, prioritize, and act.
-          </p>
+<div class="mx-auto max-w-[1440px] space-y-5 px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
+  <!-- Command strip -->
+  <div
+    class="relative overflow-hidden rounded-2xl border border-teal-900/10 bg-gradient-to-br from-teal-900 via-teal-800 to-slate-900 px-5 py-5 text-white shadow-lg sm:px-6"
+  >
+    <div
+      class="pointer-events-none absolute -right-16 -top-20 h-56 w-56 rounded-full bg-teal-400/20 blur-3xl"
+      aria-hidden="true"
+    ></div>
+    <div
+      class="pointer-events-none absolute -bottom-24 left-1/3 h-48 w-48 rounded-full bg-cyan-400/10 blur-3xl"
+      aria-hidden="true"
+    ></div>
+
+    <div class="relative flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
+      <div class="min-w-0">
+        <p class="text-[11px] font-semibold uppercase tracking-[0.14em] text-teal-200/80">Operations desk</p>
+        <h1 class="mt-1 text-2xl font-semibold tracking-tight sm:text-[1.75rem]">
+          Collections Strategy Optimizer
+        </h1>
+        <p class="mt-1.5 max-w-lg text-sm text-teal-100/75">
+          Triage risk, approve decisions, and execute outreach.
+        </p>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-3">
+        <div class="flex items-center gap-3 rounded-xl bg-white/10 px-3.5 py-2.5 ring-1 ring-white/15 backdrop-blur-sm">
+          <div
+            class="relative h-11 w-11 shrink-0 rounded-full"
+            [style.background]="'conic-gradient(#5eead4 ' + health().score + '%, rgba(255,255,255,0.15) 0)'"
+            [attr.aria-label]="'Health score ' + health().score"
+          >
+            <div class="absolute inset-[3px] flex items-center justify-center rounded-full bg-teal-900">
+              <span class="text-[11px] font-bold tabular-nums text-white">{{ health().score }}</span>
+            </div>
+          </div>
+          <div>
+            <p class="text-[10px] font-semibold uppercase tracking-wide text-teal-200/70">Health</p>
+            <p class="text-sm font-semibold" [class]="health().label === 'Stressed' || health().label === 'Critical' ? 'text-amber-200' : 'text-white'">
+              {{ health().label }}
+            </p>
+          </div>
         </div>
-        <div class="flex items-center gap-3 shrink-0">
-          @if (analyzedCount() === rows().length && rows().length > 0 && !analyzingAll()) {
-            <span
-              class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-sm font-medium bg-emerald-50 text-emerald-700 border border-emerald-200"
-            >
-              <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/>
-              </svg>
-              All {{ rows().length }} analyzed
-            </span>
+
+        <div class="flex items-center gap-2 rounded-xl bg-white/10 px-3.5 py-2.5 ring-1 ring-white/15 backdrop-blur-sm">
+          <span
+            class="h-2 w-2 rounded-full"
+            [class]="healthDotClass(summary().systemHealth)"
+            aria-hidden="true"
+          ></span>
+          <div>
+            <p class="text-[10px] font-semibold uppercase tracking-wide text-teal-200/70">System</p>
+            <p class="text-sm font-semibold text-white">{{ summary().systemHealth }}</p>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          (click)="analyzeAll()"
+          [disabled]="analyzingAll() || loading()"
+          class="inline-flex items-center justify-center gap-2 rounded-xl bg-white px-4 py-2.5 text-sm font-semibold text-teal-900 shadow-sm transition hover:bg-teal-50 disabled:cursor-not-allowed disabled:opacity-60"
+        >
+          @if (analyzingAll()) {
+            <span class="inline-block h-3.5 w-3.5 animate-spin rounded-full border-2 border-teal-200 border-t-teal-700"></span>
+            {{ analysisStage() || 'Running…' }}
+          } @else {
+            {{ analyzedCount() === rows().length && rows().length > 0 ? 'Re-run analysis' : 'Run analysis' }}
           }
-          <button (click)="analyzeAll()" [disabled]="analyzingAll()" class="btn-primary">
-            @if (analyzingAll()) {
-              <svg class="animate-spin w-4 h-4" fill="none" viewBox="0 0 24 24">
-                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
-                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"/>
-              </svg>
-              Analyzing...
-            } @else {
-              <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                  d="M13 10V3L4 14h7v7l9-11h-7z"/>
-              </svg>
-              {{ analyzedCount() === rows().length && rows().length > 0 ? 'Re-analyze All' : 'Analyze All' }}
-            }
-          </button>
-        </div>
-      </div>
-    </div>
-
-    <div class="grid grid-cols-1 sm:grid-cols-3 gap-5 mb-8">
-      <div class="stat-card">
-        <div class="absolute top-0 right-0 w-24 h-24 bg-indigo-50 rounded-full -translate-y-8 translate-x-8 opacity-60"></div>
-        <p class="text-sm font-medium text-slate-500">Total Borrowers</p>
-        <p class="text-4xl font-bold text-slate-900 mt-2">{{ rows().length }}</p>
-        <p class="text-xs text-slate-400 mt-1">Active delinquent accounts</p>
-      </div>
-      <div class="stat-card">
-        <div class="absolute top-0 right-0 w-24 h-24 bg-violet-50 rounded-full -translate-y-8 translate-x-8 opacity-60"></div>
-        <p class="text-sm font-medium text-slate-500">Analyzed</p>
-        <p class="text-4xl font-bold text-indigo-600 mt-2">{{ analyzedCount() }}</p>
-        <p class="text-xs text-slate-400 mt-1">Recommendations generated</p>
-      </div>
-      <div class="stat-card">
-        <div class="absolute top-0 right-0 w-24 h-24 bg-emerald-50 rounded-full -translate-y-8 translate-x-8 opacity-60"></div>
-        <p class="text-sm font-medium text-slate-500">Avg Recovery Probability</p>
-        <p class="text-4xl font-bold text-emerald-600 mt-2">{{ avgRecovery() }}%</p>
-        <p class="text-xs text-slate-400 mt-1">Across analyzed accounts</p>
-      </div>
-    </div>
-
-    <div class="table-shell">
-      <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
-        <h2 class="font-semibold text-slate-800">Borrower Portfolio</h2>
-        <span class="text-xs text-slate-400 bg-slate-100 px-2.5 py-1 rounded-full font-medium">
-          {{ rows().length }} records
-        </span>
-      </div>
-      <div class="overflow-x-auto">
-        <table class="min-w-full">
-          <thead>
-            <tr class="border-b border-slate-100 bg-slate-50/80">
-              <th class="px-6 py-3.5 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">Borrower</th>
-              <th class="px-6 py-3.5 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">DPD</th>
-              <th class="px-6 py-3.5 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">Amount</th>
-              <th class="px-6 py-3.5 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">Segment</th>
-              <th class="px-6 py-3.5 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">Action</th>
-              <th class="px-6 py-3.5 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider w-44">Recovery</th>
-              <th class="px-6 py-3.5 text-right text-xs font-semibold text-slate-500 uppercase tracking-wider"></th>
-            </tr>
-          </thead>
-          <tbody class="divide-y divide-slate-100">
-            @for (row of rows(); track row.borrower.id) {
-              <tr class="hover:bg-indigo-50/30 transition-colors group">
-                <td class="px-6 py-4">
-                  <a [routerLink]="['/borrower', row.borrower.id]" class="flex items-center gap-3 group/link">
-                    <div class="w-9 h-9 rounded-full bg-gradient-to-br from-indigo-100 to-violet-100 flex items-center justify-center shrink-0">
-                      <span class="text-xs font-bold text-indigo-700">{{ initials(row.borrower.name) }}</span>
-                    </div>
-                    <div>
-                      <p class="font-semibold text-slate-800 group-hover/link:text-indigo-700 transition-colors">
-                        {{ row.borrower.name }}
-                      </p>
-                      <p class="text-xs text-slate-400 font-mono">{{ row.borrower.id }}</p>
-                    </div>
-                  </a>
-                </td>
-                <td class="px-6 py-4">
-                  <span class="inline-flex items-center px-2.5 py-1 rounded-lg text-sm font-semibold" [class]="dpdClass(row.borrower.daysPastDue)">
-                    {{ row.borrower.daysPastDue }}d
-                  </span>
-                </td>
-                <td class="px-6 py-4 text-sm font-semibold text-slate-700">
-                  {{ row.borrower.overdueAmount | currency:'INR':'symbol':'1.0-0' }}
-                </td>
-                <td class="px-6 py-4">
-                  @if (row.recommendation) {
-                    <app-segment-badge [segment]="row.recommendation.segment" />
-                  } @else {
-                    <span class="text-slate-300 text-sm italic">Not analyzed</span>
-                  }
-                </td>
-                <td class="px-6 py-4">
-                  @if (row.recommendation) {
-                    <app-action-badge [action]="row.recommendation.recommendedAction" />
-                  } @else {
-                    <span class="text-slate-300 text-sm italic">—</span>
-                  }
-                </td>
-                <td class="px-6 py-4">
-                  @if (row.recommendation) {
-                    <app-probability-bar [value]="row.recommendation.recoveryProbability" />
-                  } @else {
-                    <span class="text-slate-300 text-sm italic">—</span>
-                  }
-                </td>
-                <td class="px-6 py-4 text-right">
-                  <div class="flex items-center justify-end gap-2">
-                    @if (row.recommendation) {
-                      <span class="hidden sm:inline-flex items-center gap-1 text-xs font-medium text-emerald-600">
-                        <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/>
-                        </svg>
-                        Done
-                      </span>
-                      <a [routerLink]="['/borrower', row.borrower.id]" class="btn-secondary !px-3 !py-1.5 !text-xs">
-                        View Details
-                      </a>
-                    } @else {
-                      <button
-                        (click)="analyze(row.borrower)"
-                        [disabled]="analyzingId() === row.borrower.id"
-                        class="btn-ghost"
-                      >
-                        {{ analyzingId() === row.borrower.id ? 'Analyzing...' : 'Analyze' }}
-                      </button>
-                    }
-                  </div>
-                </td>
-              </tr>
-            }
-          </tbody>
-        </table>
+        </button>
       </div>
     </div>
   </div>
+
+  <app-alert-banner
+    [alerts]="alerts()"
+    (dismiss)="dismissAlert($event)"
+    (deskAction)="focusDeskAction($event)"
+  />
+
+  @if (analyzingAll() && analysisStage()) {
+    <div
+      class="flex items-center gap-3 rounded-xl border border-teal-200 bg-teal-50 px-4 py-3"
+      role="status"
+      aria-live="polite"
+    >
+      <span class="inline-block h-4 w-4 animate-spin rounded-full border-2 border-teal-200 border-t-teal-700" aria-hidden="true"></span>
+      <p class="text-sm font-medium text-teal-900">{{ analysisStage() }}</p>
+    </div>
+  }
+
+  @if (loading()) {
+    <div class="rounded-2xl border border-slate-200/80 bg-white p-2 shadow-sm">
+      <app-loading-block [count]="5" />
+    </div>
+  } @else if (loadError()) {
+    <div class="rounded-2xl border border-slate-200/80 bg-white p-8 shadow-sm">
+      <app-empty-state title="Portfolio unavailable" [detail]="loadError()!" />
+    </div>
+  } @else {
+    <!-- KPI cards -->
+    <section class="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
+      <div class="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm transition hover:border-slate-300 hover:shadow-md">
+        <p class="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Analyzed</p>
+        <div class="mt-2 flex items-baseline gap-1.5">
+          <p class="text-2xl font-semibold tabular-nums tracking-tight text-slate-900">{{ summary().accountsAnalyzed }}</p>
+          @if (kpiDeltas()?.analyzed) {
+            <span class="text-[11px] font-semibold tabular-nums" [class]="trendClass(kpiDeltas()!.analyzed)">
+              {{ trendText(kpiDeltas()!.analyzed) }}
+            </span>
+          }
+        </div>
+      </div>
+
+      <button
+        type="button"
+        class="rounded-2xl border border-amber-200/80 bg-amber-50/60 p-4 text-left shadow-sm transition hover:border-amber-300 hover:shadow-md"
+        (click)="focusDeskAction('approvals')"
+      >
+        <p class="text-[11px] font-semibold uppercase tracking-wide text-amber-800/70">Pending approval</p>
+        <div class="mt-2 flex items-baseline gap-1.5">
+          <p class="text-2xl font-semibold tabular-nums tracking-tight text-amber-950">{{ summary().accountsRequiringApproval }}</p>
+          @if (kpiDeltas()?.pending) {
+            <span class="text-[11px] font-semibold tabular-nums" [class]="trendClass(kpiDeltas()!.pending, true)">
+              {{ trendText(kpiDeltas()!.pending) }}
+            </span>
+          }
+        </div>
+        <p class="mt-1 text-[11px] font-medium text-amber-800/60">Tap to review →</p>
+      </button>
+
+      <div class="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm transition hover:border-slate-300 hover:shadow-md">
+        <p class="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Auto-handled</p>
+        <p class="mt-2 text-2xl font-semibold tabular-nums tracking-tight text-slate-900">{{ summary().autoHandledAccounts }}</p>
+      </div>
+
+      <div class="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm transition hover:border-slate-300 hover:shadow-md">
+        <p class="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Expected recovery</p>
+        <div class="mt-2 flex items-baseline gap-1.5">
+          <p class="text-xl font-semibold tabular-nums tracking-tight text-slate-900 sm:text-2xl">
+            @if (summary().expectedRecoveryAmount <= 0) {
+              —
+            } @else {
+              {{ summary().expectedRecoveryAmount | currency:'INR':'symbol':'1.0-0' }}
+            }
+          </p>
+          @if (kpiDeltas()?.recovery) {
+            <span class="text-[11px] font-semibold tabular-nums" [class]="trendClass(kpiDeltas()!.recovery)">
+              {{ trendText(kpiDeltas()!.recovery) }}
+            </span>
+          }
+        </div>
+      </div>
+
+      <div class="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm transition hover:border-slate-300 hover:shadow-md">
+        <p class="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Total exposure</p>
+        <p class="mt-2 text-xl font-semibold tabular-nums tracking-tight text-slate-900 sm:text-2xl">
+          {{ totalExposure() | currency:'INR':'symbol':'1.0-0' }}
+        </p>
+      </div>
+
+      <div class="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm transition hover:border-slate-300 hover:shadow-md">
+        <p class="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Avg confidence</p>
+        <div class="mt-2 flex items-baseline gap-1.5">
+          <p class="text-2xl font-semibold tabular-nums tracking-tight text-slate-900">{{ summary().avgConfidence }}%</p>
+          @if (kpiDeltas()?.confidence) {
+            <span class="text-[11px] font-semibold tabular-nums" [class]="trendClass(kpiDeltas()!.confidence)">
+              {{ trendText(kpiDeltas()!.confidence) }}
+            </span>
+          }
+        </div>
+        <div class="mt-2.5 h-1.5 overflow-hidden rounded-full bg-slate-100">
+          <div
+            class="h-full rounded-full bg-teal-600 transition-all duration-500"
+            [style.width.%]="summary().avgConfidence"
+          ></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Context row: drivers + capacity -->
+    <section class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+      <div class="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm">
+        <div class="flex items-start justify-between gap-3">
+          <div>
+            <p class="text-[11px] font-semibold uppercase tracking-wide text-slate-500">What’s driving health</p>
+            @if (health().drivers.length) {
+              <ul class="mt-2.5 space-y-1.5">
+                @for (d of health().drivers; track d) {
+                  <li class="flex items-start gap-2 text-sm text-slate-600">
+                    <span class="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-amber-400" aria-hidden="true"></span>
+                    {{ d }}
+                  </li>
+                }
+              </ul>
+            } @else {
+              <p class="mt-2 text-sm text-slate-500">No active risk drivers.</p>
+            }
+          </div>
+          <p class="shrink-0 text-[11px] text-slate-400">{{ formatHealthUpdated(health().updatedAt) }}</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-4 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm">
+        <div
+          class="relative h-14 w-14 shrink-0 rounded-full"
+          [style.background]="'conic-gradient(#0f766e ' + agentCapacity().utilization + '%, #e2e8f0 0)'"
+          [attr.aria-label]="'Utilization ' + agentCapacity().utilization + ' percent'"
+        >
+          <div class="absolute inset-[3px] flex items-center justify-center rounded-full bg-white">
+            <span class="text-xs font-bold tabular-nums text-teal-900">{{ agentCapacity().utilization }}%</span>
+          </div>
+        </div>
+        <div class="min-w-0 flex-1">
+          <p class="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Agent capacity</p>
+          <p class="mt-1 text-sm font-semibold tabular-nums text-slate-900">
+            {{ agentCapacity().assigned }} of {{ agentCapacity().capacity }} seats in use
+          </p>
+          <div class="mt-2.5 h-1.5 overflow-hidden rounded-full bg-slate-100">
+            <div
+              class="h-full rounded-full bg-teal-600 transition-all duration-500"
+              [style.width.%]="agentCapacity().utilization"
+            ></div>
+          </div>
+          <p class="mt-1.5 text-xs text-slate-500">{{ agentCapacity().available }} seats free</p>
+        </div>
+      </div>
+    </section>
+
+    @if (auth.isSupervisor()) {
+      <section class="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm">
+        <button
+          type="button"
+          class="flex w-full items-center justify-between gap-3 px-4 py-3.5 text-left transition hover:bg-slate-50"
+          (click)="supervisorOpen.set(!supervisorOpen())"
+        >
+          <div>
+            <h2 class="text-[15px] font-semibold tracking-tight text-slate-900">Supervisor inbox</h2>
+            <p class="text-xs text-slate-500">Coverage, escalations, and governance</p>
+          </div>
+          <span class="text-xs font-semibold text-teal-700">{{ supervisorOpen() ? 'Hide' : 'Show' }}</span>
+        </button>
+        @if (supervisorOpen()) {
+          <div class="grid grid-cols-2 gap-4 border-t border-slate-100 px-4 py-4 md:grid-cols-5">
+            <div>
+              <p class="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Executed</p>
+              <p class="mt-1 text-lg font-semibold tabular-nums">{{ supervisor().executedOrBeyond }}</p>
+            </div>
+            <div>
+              <p class="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Coverage</p>
+              <p class="mt-1 text-lg font-semibold tabular-nums">{{ supervisor().decisionCoveragePct }}%</p>
+            </div>
+            <div>
+              <p class="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Escalations</p>
+              <p class="mt-1 text-lg font-semibold tabular-nums">{{ supervisor().escalations }}</p>
+            </div>
+            <div>
+              <p class="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Overrides</p>
+              <p class="mt-1 text-lg font-semibold tabular-nums">{{ supervisor().manualOverrides }}</p>
+            </div>
+            <div>
+              <p class="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Approvals due</p>
+              <p class="mt-1 text-lg font-semibold tabular-nums">{{ supervisor().pendingApprovals }}</p>
+            </div>
+            <div class="col-span-2 md:col-span-5">
+              <a routerLink="/audit" class="text-sm font-semibold text-teal-800 hover:text-teal-950">
+                Open governance log →
+              </a>
+            </div>
+          </div>
+        }
+      </section>
+    }
+
+    <!-- Filters toolbar -->
+    <section class="rounded-2xl border border-slate-200/80 bg-white p-3 shadow-sm sm:p-3.5">
+      <div class="flex flex-col gap-3 lg:flex-row lg:items-center">
+        <label class="sr-only" for="desk-search">Search accounts</label>
+        <div class="relative w-full lg:max-w-xs">
+          <svg viewBox="0 0 24 24" fill="none" class="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.3-4.3M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16Z" />
+          </svg>
+          <input
+            id="desk-search"
+            type="search"
+            class="w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 pl-9 pr-3 text-sm placeholder:text-slate-400 focus:border-teal-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-100"
+            placeholder="Search name, ID, email…"
+            [ngModel]="search()"
+            (ngModelChange)="onSearch($event)"
+          />
+        </div>
+        <select
+          class="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm focus:border-teal-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-100"
+          [ngModel]="riskFilter()"
+          (ngModelChange)="setRiskFilter($event)"
+          aria-label="Filter by risk"
+        >
+          <option value="all">All risk</option>
+          @for (item of summary().riskDistribution; track item.band) {
+            <option [value]="item.band">{{ item.band }} ({{ item.count }})</option>
+          }
+        </select>
+        <select
+          class="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm focus:border-teal-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-100"
+          [ngModel]="statusFilter()"
+          (ngModelChange)="setStatusFilter($event)"
+          aria-label="Filter by status"
+        >
+          <option value="all">All statuses</option>
+          <option value="Recommended">Recommended</option>
+          <option value="Approved">Approved</option>
+          <option value="Executed">Executed</option>
+          <option value="Monitoring">Monitoring</option>
+          <option value="Completed">Completed</option>
+        </select>
+
+        <div class="flex flex-wrap items-center gap-1.5 lg:ml-auto">
+          <button
+            type="button"
+            class="filter-chip"
+            [class.filter-chip-active]="queueFilter() === 'all'"
+            (click)="setQueueFilter('all')"
+          >
+            All queues
+          </button>
+          @for (q of workQueueOptions; track q) {
+            <button
+              type="button"
+              class="filter-chip"
+              [class.filter-chip-active]="queueFilter() === q"
+              (click)="setQueueFilter(q)"
+            >
+              {{ q }}
+            </button>
+          }
+        </div>
+      </div>
+      <div class="mt-2.5 flex items-center justify-between border-t border-slate-100 pt-2.5">
+        <p class="text-xs text-slate-500">
+          <span class="font-semibold text-slate-700">{{ filteredRows().length }}</span>
+          of {{ rows().length }} accounts
+        </p>
+        @if (riskFilter() !== 'all' || statusFilter() !== 'all' || queueFilter() !== 'all' || search()) {
+          <button type="button" class="text-xs font-semibold text-teal-800 hover:text-teal-950" (click)="clearFilters()">
+            Clear filters
+          </button>
+        }
+      </div>
+    </section>
+
+    <div class="grid grid-cols-1 gap-4 xl:grid-cols-12">
+      <!-- Work queue -->
+      <aside
+        id="work-queue"
+        class="flex max-h-[44rem] flex-col overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm xl:col-span-4"
+      >
+        <div class="flex shrink-0 items-center justify-between gap-2 border-b border-slate-100 px-4 py-3">
+          <h2 class="text-[15px] font-semibold tracking-tight text-slate-900">Work queue</h2>
+          <div class="flex rounded-xl bg-slate-100 p-0.5">
+            <button
+              type="button"
+              class="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition"
+              [class]="workTab() === 'priority' ? 'bg-white text-teal-900 shadow-sm' : 'text-slate-500 hover:text-slate-800'"
+              (click)="workTab.set('priority')"
+            >
+              Priority
+              <span
+                class="inline-flex min-w-5 items-center justify-center rounded-md px-1 py-0.5 text-[10px] font-bold tabular-nums"
+                [class]="workTab() === 'priority' ? 'bg-teal-800 text-white' : 'bg-white text-slate-600'"
+              >
+                {{ highPriority().length }}
+              </span>
+            </button>
+            <button
+              type="button"
+              class="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition"
+              [class]="workTab() === 'approvals' ? 'bg-white text-amber-900 shadow-sm' : 'text-slate-500 hover:text-slate-800'"
+              (click)="workTab.set('approvals')"
+            >
+              Approvals
+              <span
+                class="inline-flex min-w-5 items-center justify-center rounded-md px-1 py-0.5 text-[10px] font-bold tabular-nums"
+                [class]="workTab() === 'approvals' ? 'bg-amber-600 text-white' : 'bg-amber-50 text-amber-800'"
+              >
+                {{ workApprovalsTotal() }}
+              </span>
+            </button>
+          </div>
+        </div>
+
+        <div class="min-h-0 flex-1 overflow-y-auto">
+          @if (workTab() === 'priority') {
+            @if (highPriority().length === 0) {
+              <app-empty-state
+                [title]="riskFilter() !== 'all' || queueFilter() !== 'all' || statusFilter() !== 'all' || search() ? 'No matches' : 'No priority accounts'"
+                [detail]="riskFilter() !== 'all' || queueFilter() !== 'all' || statusFilter() !== 'all' || search() ? 'Adjust filters above.' : 'Run analysis to populate the queue.'"
+              />
+            } @else {
+              <ul class="divide-y divide-slate-100">
+                @for (row of highPriority(); track row.borrower.id) {
+                  <li>
+                    <a
+                      [routerLink]="['/borrower', row.borrower.id]"
+                      class="flex items-center gap-3 px-4 py-3 transition hover:bg-teal-50/50"
+                    >
+                      <span class="avatar-chip" [class]="riskAvatarClass(row.recommendation?.riskBand)">
+                        {{ initials(row.borrower.name) }}
+                      </span>
+                      <div class="min-w-0 flex-1">
+                        <p class="truncate text-sm font-semibold text-slate-900">
+                          {{ row.borrower.name }}
+                          @if (row.recommendation?.requiresApproval) {
+                            <span class="ml-1 inline-block h-1.5 w-1.5 rounded-full bg-amber-500 align-middle" title="Needs approval"></span>
+                          }
+                        </p>
+                        <p class="mt-0.5 truncate text-xs text-slate-500">
+                          {{ row.borrower.daysPastDue }} DPD ·
+                          {{ row.borrower.overdueAmount | currency:'INR':'symbol':'1.0-0' }}
+                          @if (row.recommendation) {
+                            · {{ row.recommendation.recommendedAction }}
+                          }
+                        </p>
+                      </div>
+                      @if (row.recommendation) {
+                        <span [class]="riskClass(row.recommendation.riskBand)" class="shrink-0">
+                          {{ row.recommendation.riskBand }}
+                        </span>
+                      }
+                    </a>
+                  </li>
+                }
+              </ul>
+            }
+          } @else {
+            @if (workApprovals().length === 0) {
+              <app-empty-state
+                [title]="riskFilter() !== 'all' || queueFilter() !== 'all' || statusFilter() !== 'all' || search() ? 'No approvals in filter' : 'No approvals due'"
+                [detail]="riskFilter() !== 'all' || queueFilter() !== 'all' || statusFilter() !== 'all' || search() ? 'Clear filters to see the backlog.' : 'High-risk cases will land here.'"
+              />
+            } @else {
+              <ul class="divide-y divide-slate-100">
+                @for (row of workApprovals(); track row.borrower.id) {
+                  <li>
+                    <a
+                      [routerLink]="['/borrower', row.borrower.id]"
+                      class="flex items-center gap-3 px-4 py-3 transition hover:bg-amber-50/40"
+                    >
+                      <span class="avatar-chip bg-amber-100 text-amber-700">
+                        {{ initials(row.borrower.name) }}
+                      </span>
+                      <div class="min-w-0 flex-1">
+                        <p class="truncate text-sm font-semibold text-slate-900">{{ row.borrower.name }}</p>
+                        <p class="mt-0.5 truncate text-xs text-slate-500">
+                          {{ row.borrower.daysPastDue }} DPD ·
+                          {{ row.borrower.overdueAmount | currency:'INR':'symbol':'1.0-0' }}
+                          · {{ row.recommendation!.recommendedAction }}
+                        </p>
+                      </div>
+                      <span [class]="riskClass(row.recommendation?.riskBand)" class="shrink-0">
+                        {{ row.recommendation?.riskBand }}
+                      </span>
+                    </a>
+                  </li>
+                }
+              </ul>
+              @if (workApprovalsTotal() > workApprovals().length) {
+                <p class="border-t border-slate-100 px-4 py-2 text-xs text-slate-500">
+                  Top {{ workApprovals().length }} of {{ workApprovalsTotal() }}
+                </p>
+              }
+            }
+          }
+        </div>
+
+        <div class="flex shrink-0 items-center justify-between border-t border-slate-100 bg-slate-50/60 px-4 py-2.5">
+          <p class="text-xs text-slate-500">
+            Follow-ups
+            <span class="font-semibold text-slate-700">{{ summary().upcomingFollowUps }}</span>
+          </p>
+          <button
+            type="button"
+            class="text-xs font-semibold text-teal-800 hover:text-teal-950"
+            (click)="mixOpen.set(!mixOpen())"
+          >
+            {{ mixOpen() ? 'Hide mix' : 'Show mix' }}
+          </button>
+        </div>
+
+        @if (mixOpen()) {
+          <div class="shrink-0 space-y-3 border-t border-slate-100 bg-slate-50/40 px-4 py-3 sm:grid sm:grid-cols-2 sm:gap-5 sm:space-y-0">
+            <div>
+              <p class="mb-2 text-xs font-semibold text-slate-800">Action mix</p>
+              <div class="space-y-1.5">
+                @for (item of summary().actionDistribution.slice(0, 4); track item.action) {
+                  <div class="flex justify-between text-sm text-slate-600">
+                    <span>{{ item.action }}</span>
+                    <span class="font-semibold tabular-nums text-slate-900">{{ item.count }}</span>
+                  </div>
+                }
+              </div>
+            </div>
+            <div>
+              <p class="mb-2 text-xs font-semibold text-slate-800">Recovery by risk</p>
+              <div class="flex h-16 items-end gap-2" [attr.aria-label]="recoveryOutlookLabel()">
+                @for (point of summary().recoveryTrend; track point.label) {
+                  <div class="flex h-full flex-1 flex-col items-center justify-end gap-1">
+                    <span class="text-[10px] font-semibold tabular-nums text-slate-600">{{ point.value }}%</span>
+                    <div
+                      class="w-full rounded-sm"
+                      [class]="point.value > 0 ? 'bg-teal-600' : 'bg-slate-200'"
+                      [style.height.px]="recoveryBarHeight(point.value)"
+                    ></div>
+                    <span class="text-[10px] text-slate-500">{{ point.label }}</span>
+                  </div>
+                }
+              </div>
+            </div>
+          </div>
+        }
+      </aside>
+
+      <!-- Portfolio table -->
+      <section class="flex max-h-[44rem] flex-col overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm xl:col-span-8">
+        <div class="shrink-0 space-y-3 border-b border-slate-100 px-4 py-3">
+          <div class="flex items-center justify-between gap-2">
+            <h2 class="text-[15px] font-semibold tracking-tight text-slate-900">Borrower portfolio</h2>
+            <p class="text-xs text-slate-500">Sorted · page {{ page() }}</p>
+          </div>
+
+          @if (selectedCount() > 0) {
+            <div class="flex flex-wrap items-center gap-2 rounded-xl border border-teal-200 bg-teal-50 px-3 py-2">
+              <span class="text-sm font-semibold text-teal-950">{{ selectedCount() }} selected</span>
+              <button type="button" class="btn-secondary text-xs !py-1.5" (click)="bulkApprove()">Bulk approve</button>
+              <button type="button" class="btn-primary text-xs !py-1.5" (click)="bulkExecute()">Bulk execute</button>
+            </div>
+          }
+        </div>
+
+        <div class="min-h-0 flex-1 overflow-auto">
+          <table class="min-w-full table-sticky">
+            <thead>
+              <tr class="border-b border-slate-200">
+                <th class="px-3 py-3 text-left">
+                  <input
+                    type="checkbox"
+                    class="rounded border-slate-300 text-teal-700 focus:ring-teal-200"
+                    [checked]="allVisibleSelected()"
+                    (change)="toggleSelectAllVisible()"
+                    aria-label="Select all on this page"
+                  />
+                </th>
+                <th class="px-3 py-3 text-left">
+                  <button type="button" class="text-[11px] font-semibold uppercase tracking-wide text-slate-500 hover:text-slate-800" (click)="setSort('name')">
+                    Borrower{{ sortIndicator('name') }}
+                  </button>
+                </th>
+                <th class="px-3 py-3 text-left">
+                  <button type="button" class="text-[11px] font-semibold uppercase tracking-wide text-slate-500 hover:text-slate-800" (click)="setSort('dpd')">
+                    DPD{{ sortIndicator('dpd') }}
+                  </button>
+                </th>
+                <th class="px-3 py-3 text-left">
+                  <button type="button" class="text-[11px] font-semibold uppercase tracking-wide text-slate-500 hover:text-slate-800" (click)="setSort('amount')">
+                    Amount{{ sortIndicator('amount') }}
+                  </button>
+                </th>
+                <th class="px-3 py-3 text-left text-[11px] font-semibold uppercase tracking-wide text-slate-500">Action</th>
+                <th class="px-3 py-3 text-left">
+                  <button type="button" class="text-[11px] font-semibold uppercase tracking-wide text-slate-500 hover:text-slate-800" (click)="setSort('risk')">
+                    Risk{{ sortIndicator('risk') }}
+                  </button>
+                </th>
+                <th class="px-3 py-3 text-left">
+                  <button type="button" class="text-[11px] font-semibold uppercase tracking-wide text-slate-500 hover:text-slate-800" (click)="setSort('recovery')">
+                    Recovery{{ sortIndicator('recovery') }}
+                  </button>
+                </th>
+                <th class="px-3 py-3 text-left">
+                  <button type="button" class="text-[11px] font-semibold uppercase tracking-wide text-slate-500 hover:text-slate-800" (click)="setSort('status')">
+                    Status{{ sortIndicator('status') }}
+                  </button>
+                </th>
+                <th class="px-3 py-3 text-right text-[11px] font-semibold uppercase tracking-wide text-slate-500">Case</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100">
+              @for (row of pagedRows(); track row.borrower.id) {
+                <tr class="transition hover:bg-teal-50/40">
+                  <td class="px-3 py-2.5">
+                    <input
+                      type="checkbox"
+                      class="rounded border-slate-300 text-teal-700 focus:ring-teal-200"
+                      [checked]="isSelected(row.borrower.id)"
+                      (change)="toggleSelect(row.borrower.id)"
+                      [attr.aria-label]="'Select ' + row.borrower.name"
+                    />
+                  </td>
+                  <td class="px-3 py-2.5">
+                    <a [routerLink]="['/borrower', row.borrower.id]" class="group flex items-center gap-2.5">
+                      <span class="avatar-chip" [class]="riskAvatarClass(row.recommendation?.riskBand)">
+                        {{ initials(row.borrower.name) }}
+                      </span>
+                      <div>
+                        <p class="text-sm font-semibold text-slate-900 transition group-hover:text-teal-800">{{ row.borrower.name }}</p>
+                        <p class="text-[11px] text-slate-400">{{ row.borrower.id }} · {{ row.recommendation ? sla.queueKind(row.recommendation) : '—' }}</p>
+                      </div>
+                    </a>
+                  </td>
+                  <td class="px-3 py-2.5">
+                    <span [class]="dpdClass(row.borrower.daysPastDue)">{{ row.borrower.daysPastDue }}d</span>
+                  </td>
+                  <td class="px-3 py-2.5 text-sm font-medium tabular-nums">
+                    {{ row.borrower.overdueAmount | currency:'INR':'symbol':'1.0-0' }}
+                  </td>
+                  <td class="px-3 py-2.5">
+                    @if (row.recommendation) {
+                      <app-action-badge [action]="row.recommendation.recommendedAction" />
+                    } @else {
+                      <span class="text-xs text-slate-400">—</span>
+                    }
+                  </td>
+                  <td class="px-3 py-2.5">
+                    @if (row.recommendation) {
+                      <span [class]="riskClass(row.recommendation.riskBand)">{{ row.recommendation.riskBand }}</span>
+                    } @else {
+                      <span class="text-xs text-slate-400">—</span>
+                    }
+                  </td>
+                  <td class="min-w-[100px] px-3 py-2.5">
+                    @if (row.recommendation) {
+                      <app-probability-bar [value]="row.recommendation.recoveryProbability" [compact]="true" />
+                    } @else {
+                      <span class="text-xs text-slate-400">—</span>
+                    }
+                  </td>
+                  <td class="px-3 py-2.5">
+                    @if (row.recommendation) {
+                      <span [class]="executionClass(row.recommendation.executionStatus)">
+                        {{ row.recommendation.executionStatus }}
+                      </span>
+                    } @else {
+                      <span class="text-xs text-slate-400">Not analyzed</span>
+                    }
+                  </td>
+                  <td class="px-3 py-2.5 text-right">
+                    @if (row.recommendation) {
+                      <a
+                        [routerLink]="['/borrower', row.borrower.id]"
+                        class="inline-flex rounded-lg px-2.5 py-1 text-xs font-semibold text-teal-800 transition hover:bg-teal-50"
+                      >
+                        Open
+                      </a>
+                    } @else {
+                      <button
+                        type="button"
+                        (click)="analyze(row.borrower)"
+                        [disabled]="analyzingId() === row.borrower.id"
+                        class="inline-flex rounded-lg px-2.5 py-1 text-xs font-semibold text-slate-600 transition hover:bg-slate-100 disabled:opacity-50"
+                      >
+                        {{ analyzingId() === row.borrower.id ? '…' : 'Analyze' }}
+                      </button>
+                    }
+                  </td>
+                </tr>
+              } @empty {
+                <tr>
+                  <td colspan="9">
+                    <app-empty-state title="No accounts match filters" detail="Clear filters to see the full portfolio." />
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+
+        @if (filteredRows().length > 0) {
+          <div class="flex shrink-0 flex-col gap-2 border-t border-slate-100 bg-slate-50/60 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+            <p class="text-xs text-slate-500">
+              {{ (page() - 1) * pageSize + 1 }}–{{ Math.min(page() * pageSize, filteredRows().length) }}
+              of {{ filteredRows().length }}
+            </p>
+            <div class="flex items-center gap-2">
+              <button type="button" class="btn-ghost text-xs" [disabled]="page() <= 1" (click)="goToPage(page() - 1)">Previous</button>
+              <span class="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold tabular-nums text-slate-700">
+                {{ page() }} / {{ totalPages() }}
+              </span>
+              <button type="button" class="btn-ghost text-xs" [disabled]="page() >= totalPages()" (click)="goToPage(page() + 1)">Next</button>
+            </div>
+          </div>
+        }
+      </section>
+    </div>
+  }
 </div>

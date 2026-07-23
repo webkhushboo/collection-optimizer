@@ -21,7 +21,7 @@ describe('ExplainabilityPanelComponent', () => {
 
   it('should show empty state when no factors', () => {
     const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.textContent).toContain('Run analysis to see explainability factors');
+    expect(compiled.textContent).toContain('Run analysis to see the reasoning pipeline');
   });
 
   it('should render factors and conclusion', () => {
@@ -36,5 +36,20 @@ describe('ExplainabilityPanelComponent', () => {
     expect(compiled.textContent).toContain('Days Past Due');
     expect(compiled.textContent).toContain('Willing but Delayed');
     expect(compiled.textContent).toContain('SMS Reminder');
+  });
+
+  it('should render reasoning pipeline stages', () => {
+    component.pipeline = [
+      {
+        id: 'signals',
+        label: 'Signals',
+        summary: 'Account signals aggregated',
+        detail: 'DPD 12',
+      },
+    ];
+    fixture.detectChanges();
+    const compiled = fixture.nativeElement as HTMLElement;
+    expect(compiled.textContent).toContain('Signals');
+    expect(compiled.textContent).toContain('Account signals aggregated');
   });
 });

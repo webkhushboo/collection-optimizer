@@ -8,6 +8,11 @@ import { Component, Input } from '@angular/core';
 })
 export class ProbabilityBarComponent {
   @Input({ required: true }) value!: number;
+  /** Quiet rendering for dense tables */
+  @Input() compact = false;
+
+  readonly tooltip =
+    'Modelled likelihood of recovering the overdue balance within the current collections cycle, based on segment, delinquency, and engagement signals.';
 
   get barColor(): string {
     if (this.value >= 70) return 'bg-gradient-to-r from-emerald-400 to-emerald-500';

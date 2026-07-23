@@ -27,9 +27,9 @@ export class HeaderComponent {
   }
 
   roleButtonClass(role: UserRole): string {
-    const base = 'px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all duration-200';
+    const base = 'px-3 py-1.5 rounded-lg text-xs font-semibold transition-all duration-200';
     return this.auth.role() === role
-      ? `${base} bg-white text-indigo-700 shadow-sm`
+      ? `${base} bg-white text-teal-900 shadow-sm`
       : `${base} text-slate-500 hover:text-slate-700`;
   }
 }

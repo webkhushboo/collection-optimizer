@@ -1,63 +1,171 @@
-<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-  @if (!auth.canViewAuditLog()) {
-    <div class="bg-amber-50 border border-amber-200 rounded-xl p-6 text-center">
-      <p class="text-amber-800 font-medium">Access Restricted</p>
-      <p class="text-amber-700 text-sm mt-1">
-        Audit logs are only available to supervisors. Switch role to Supervisor in the header.
-      </p>
-      <a routerLink="/dashboard" class="text-indigo-600 text-sm mt-4 inline-block hover:underline">
-        Return to Dashboard
-      </a>
-    </div>
-  } @else {
-    <div class="mb-8">
-      <h1 class="text-2xl font-bold text-slate-900">Audit Log</h1>
-      <p class="text-slate-500 mt-1">Complete history of system actions and recommendations</p>
-    </div>
+<div class="min-h-full">
+  <div class="page-wrap">
+    @if (!auth.canViewAuditLog()) {
+      <div class="panel p-8 text-center fade-in">
+        <p class="text-slate-900 font-semibold">Access restricted</p>
+        <p class="text-slate-500 text-sm mt-1.5 max-w-md mx-auto">
+          Governance and audit logs are available to supervisors only. Switch role in the header.
+        </p>
+        <a routerLink="/dashboard" class="btn-secondary text-sm mt-5 inline-flex">
+          Return to Operations Center
+        </a>
+      </div>
+    } @else {
+      <div class="fade-in">
+        <p class="section-eyebrow mb-1.5">Governance</p>
+        <h1 class="text-2xl font-semibold text-slate-900 tracking-tight">Audit & Compliance Log</h1>
+        <p class="text-sm text-slate-500 mt-1.5 max-w-2xl">
+          AI decisions, human overrides, approvals, executions, and policy events
+        </p>
+      </div>
 
-    <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-      @if (audit.auditLogs().length === 0) {
-        <div class="p-12 text-center text-slate-500">
-          <p>No audit entries yet. Analyze borrowers to generate audit records.</p>
+      <section class="panel fade-in fade-in-delay-1">
+        <div class="panel-header">
+          <h2 class="section-title">Supervisor overview</h2>
+          <p class="muted">Live portfolio governance signals</p>
         </div>
-      } @else {
-        <div class="overflow-x-auto">
-          <table class="min-w-full divide-y divide-slate-200">
-            <thead class="bg-slate-50">
-              <tr>
-                <th class="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase">Timestamp</th>
-                <th class="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase">Action</th>
-                <th class="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase">Borrower</th>
-                <th class="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase">Performed By</th>
-                <th class="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase">Details</th>
-              </tr>
-            </thead>
-            <tbody class="divide-y divide-slate-200">
-              @for (log of audit.auditLogs(); track log.id) {
-                <tr class="hover:bg-slate-50">
-                  <td class="px-6 py-4 whitespace-nowrap text-sm text-slate-600">
-                    {{ log.timestamp | date:'medium' }}
-                  </td>
-                  <td class="px-6 py-4 whitespace-nowrap">
-                    <span [class]="actionClass(log.action)">{{ formatAction(log.action) }}</span>
-                  </td>
-                  <td class="px-6 py-4 whitespace-nowrap text-sm">
-                    <a [routerLink]="['/borrower', log.borrowerId]" class="text-indigo-600 hover:underline">
-                      {{ log.borrowerName }}
-                    </a>
-                    <p class="text-xs text-slate-400">{{ log.borrowerId }}</p>
-                  </td>
-                  <td class="px-6 py-4 whitespace-nowrap text-sm text-slate-600">
-                    {{ log.performedBy }}
-                    <span class="text-xs text-slate-400 capitalize">({{ log.role }})</span>
-                  </td>
-                  <td class="px-6 py-4 text-sm text-slate-600 max-w-md">{{ log.details }}</td>
-                </tr>
+        <div class="p-4 grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-4">
+          <div>
+            <p class="kpi-label">Expected recovery</p>
+            <p class="text-lg font-semibold tabular-nums mt-1">
+              @if (supervisorMetrics().expectedRecoveryAmount <= 0) {
+                Below threshold
+              } @else {
+                {{ supervisorMetrics().expectedRecoveryAmount | currency:'INR':'symbol':'1.0-0' }}
               }
-            </tbody>
-          </table>
+            </p>
+          </div>
+          <div>
+            <p class="kpi-label">Executed pipeline</p>
+            <p class="text-lg font-semibold tabular-nums mt-1">{{ supervisorMetrics().executedOrBeyond }}</p>
+          </div>
+          <div>
+            <p class="kpi-label">Decision coverage</p>
+            <p class="text-lg font-semibold tabular-nums mt-1">{{ supervisorMetrics().decisionCoveragePct }}%</p>
+          </div>
+          <div>
+            <p class="kpi-label">Escalations</p>
+            <p class="text-lg font-semibold tabular-nums mt-1">{{ supervisorMetrics().escalations }}</p>
+          </div>
+          <div>
+            <p class="kpi-label">Overrides</p>
+            <p class="text-lg font-semibold tabular-nums mt-1">{{ supervisorMetrics().manualOverrides }}</p>
+          </div>
         </div>
-      }
-    </div>
-  }
+      </section>
+
+      <div class="surface px-4 py-3.5 flex flex-col lg:flex-row lg:items-center gap-3 fade-in fade-in-delay-2">
+        <div class="flex flex-wrap gap-1.5 flex-1">
+          <button
+            type="button"
+            class="filter-chip"
+            [class.filter-chip-active]="filter() === 'all'"
+            (click)="setFilter('all')"
+          >
+            All
+          </button>
+          @for (f of ['ai_decision', 'approval', 'execution', 'human_override', 'policy_triggered', 'message_generated']; track f) {
+            <button
+              type="button"
+              class="filter-chip"
+              [class.filter-chip-active]="filter() === f"
+              (click)="setFilter($any(f))"
+            >
+              {{ formatAction(f) }}
+            </button>
+          }
+        </div>
+        <label class="sr-only" for="audit-search">Search audit log</label>
+        <input
+          id="audit-search"
+          type="search"
+          class="input-control w-full lg:w-72"
+          placeholder="Search borrower, action, detail…"
+          [ngModel]="search()"
+          (ngModelChange)="onSearch($event)"
+        />
+      </div>
+
+      <div class="table-shell fade-in fade-in-delay-3">
+        @if (filteredLogs().length === 0) {
+          <app-empty-state
+            title="No audit entries match this view"
+            detail="Analyze borrowers or clear filters to see governance activity."
+          />
+        } @else {
+          <div class="overflow-x-auto">
+            <table class="min-w-full table-sticky text-sm">
+              <thead>
+                <tr class="border-b border-slate-200/80">
+                  <th class="px-4 py-3 text-left text-[11px] font-semibold text-slate-500 uppercase tracking-wide">Timestamp</th>
+                  <th class="px-4 py-3 text-left text-[11px] font-semibold text-slate-500 uppercase tracking-wide">Action</th>
+                  <th class="px-4 py-3 text-left text-[11px] font-semibold text-slate-500 uppercase tracking-wide">Borrower</th>
+                  <th class="px-4 py-3 text-left text-[11px] font-semibold text-slate-500 uppercase tracking-wide">Performed By</th>
+                  <th class="px-4 py-3 text-left text-[11px] font-semibold text-slate-500 uppercase tracking-wide">Confidence</th>
+                  <th class="px-4 py-3 text-left text-[11px] font-semibold text-slate-500 uppercase tracking-wide">Details / Reason</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100/80">
+                @for (log of pagedLogs(); track log.id) {
+                  <tr class="table-row align-top">
+                    <td class="px-4 py-3 whitespace-nowrap text-slate-600 tabular-nums">
+                      {{ log.timestamp | date:'short' }}
+                    </td>
+                    <td class="px-4 py-3 whitespace-nowrap">
+                      <span [class]="actionClass(log.action)">{{ formatAction(log.action) }}</span>
+                    </td>
+                    <td class="px-4 py-3 whitespace-nowrap">
+                      <a [routerLink]="['/borrower', log.borrowerId]" class="text-slate-900 font-semibold hover:text-teal-800 transition-colors">
+                        {{ log.borrowerName }}
+                      </a>
+                      <p class="text-xs text-slate-400 mt-0.5">{{ log.borrowerId }}</p>
+                    </td>
+                    <td class="px-4 py-3 whitespace-nowrap text-slate-600">
+                      {{ log.performedBy }}
+                      <span class="text-xs text-slate-400 capitalize">({{ log.role }})</span>
+                    </td>
+                    <td class="px-4 py-3 whitespace-nowrap tabular-nums text-slate-700 font-medium">
+                      {{ log.confidence != null ? log.confidence + '%' : '—' }}
+                    </td>
+                    <td class="px-4 py-3 text-slate-600 max-w-md">
+                      <p [class]="isExpanded(log.id) ? 'leading-snug' : 'detail-clamp'">
+                        {{ log.details }}
+                      </p>
+                      @if (log.reason && isExpanded(log.id)) {
+                        <p class="text-xs text-slate-500 mt-1">Reason: {{ log.reason }}</p>
+                      }
+                      @if ((log.details && log.details.length > 90) || log.reason) {
+                        <button
+                          type="button"
+                          class="text-xs font-semibold text-teal-800 hover:text-teal-950 mt-1"
+                          (click)="toggleExpand(log.id)"
+                        >
+                          {{ isExpanded(log.id) ? 'Show less' : 'Show more' }}
+                        </button>
+                      }
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+          <div class="px-4 py-3 border-t border-slate-100/90 bg-slate-50/50 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+            <p class="muted">
+              Showing {{ (page() - 1) * pageSize + 1 }}–{{ Math.min(page() * pageSize, filteredLogs().length) }}
+              of {{ filteredLogs().length }}
+            </p>
+            <div class="flex items-center gap-2">
+              <button type="button" class="btn-ghost text-xs" [disabled]="page() <= 1" (click)="goToPage(page() - 1)">
+                Previous
+              </button>
+              <span class="text-xs text-slate-600 tabular-nums font-semibold px-2 py-1 rounded-lg bg-white border border-slate-200/80">{{ page() }} / {{ totalPages() }}</span>
+              <button type="button" class="btn-ghost text-xs" [disabled]="page() >= totalPages()" (click)="goToPage(page() + 1)">
+                Next
+              </button>
+            </div>
+          </div>
+        }
+      </div>
+    }
+  </div>
 </div>

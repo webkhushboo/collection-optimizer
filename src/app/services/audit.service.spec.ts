@@ -6,6 +6,7 @@ describe('AuditService', () => {
   let service: AuditService;
 
   beforeEach(() => {
+    sessionStorage.clear();
     TestBed.configureTestingModule({});
     service = TestBed.inject(AuditService);
   });

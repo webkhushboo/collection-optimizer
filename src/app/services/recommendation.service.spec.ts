@@ -13,6 +13,7 @@ describe('RecommendationService', () => {
   let aiSpy: jasmine.SpyObj<AiService>;
 
   beforeEach(() => {
+    sessionStorage.clear();
     aiSpy = jasmine.createSpyObj('AiService', ['generateMessage']);
     aiSpy.generateMessage.and.returnValue(of('Generated outreach message'));
 
@@ -60,14 +61,91 @@ describe('RecommendationService', () => {
     expect(result.bestTime).toContain('8:00 AM');
   });
 
-  it('should write audit logs on analyze', () => {
+  it('should write a single ai_decision audit log on analyze', () => {
     const borrower = createBorrower({ id: 'BRW-002', name: 'Rajesh Kumar' });
     service.analyze(borrower);
 
     const logs = audit.getLogsForBorrower('BRW-002');
-    expect(logs.length).toBe(2);
-    expect(logs.some((l) => l.action === 'borrower_analyzed')).toBeTrue();
-    expect(logs.some((l) => l.action === 'recommendation_generated')).toBeTrue();
+    expect(logs.length).toBe(1);
+    expect(logs[0].action).toBe('ai_decision');
+    expect(logs[0].details).toContain('via');
+    expect(logs.some((l) => l.action === 'borrower_analyzed')).toBeFalse();
+    expect(logs.some((l) => l.action === 'recommendation_generated')).toBeFalse();
+    expect(logs.some((l) => l.action === 'policy_triggered')).toBeFalse();
+  });
+
+  it('should enrich decision with confidence risk and policy', () => {
+    const result = service.analyze(createBorrower({ id: 'BRW-ENR' }));
+    expect(result.confidence).toBeGreaterThan(0);
+    expect(result.riskScore).toBeGreaterThanOrEqual(0);
+    expect(result.policy.id).toBeTruthy();
+    expect(result.reasoningPipeline.length).toBe(7);
+    expect(result.executionStatus).toBe('Recommended');
+    expect(typeof result.requiresApproval).toBe('boolean');
+  });
+
+  it('should set Policy Escalation only for hardship playbooks', () => {
+    const hardship = service.analyze(
+      createBorrower({ hardshipIndicator: true, daysPastDue: 30 })
+    );
+    expect(hardship.decisionSource).toBe('Policy Escalation');
+
+    const willing = service.analyze(
+      createBorrower({
+        id: 'BRW-WILL',
+        responseHistory: 'high',
+        daysPastDue: 12,
+        preferredChannel: 'sms',
+      })
+    );
+    expect(willing.decisionSource).toBe('AI Decision Engine');
+  });
+
+  it('should require approval before execute for high-risk actions', () => {
+    const borrower = createBorrower({
+      id: 'BRW-GATE',
+      daysPastDue: 95,
+      overdueAmount: 75000,
+      responseHistory: 'low',
+    });
+    const analyzed = service.analyze(borrower);
+    expect(analyzed.requiresApproval).toBeTrue();
+
+    const blocked = service.execute(borrower);
+    expect(blocked?.executionStatus).toBe('Recommended');
+
+    service.approve(borrower);
+    const executed = service.execute(borrower);
+    expect(executed?.executionStatus).toBe('Executed');
+  });
+
+  it('should allow low-risk automation to execute without prior approval', () => {
+    const borrower = createBorrower({
+      id: 'BRW-AUTO',
+      responseHistory: 'high',
+      daysPastDue: 12,
+      preferredChannel: 'sms',
+    });
+    const analyzed = service.analyze(borrower);
+    expect(analyzed.requiresApproval).toBeFalse();
+
+    const executed = service.execute(borrower);
+    expect(executed?.executionStatus).toBe('Executed');
+    expect(audit.getLogsForBorrower('BRW-AUTO').some((l) => l.action === 'message_delivery')).toBeFalse();
+  });
+
+  it('should log message_delivery only when a draft exists', () => {
+    const borrower = createBorrower({
+      id: 'BRW-MSG',
+      responseHistory: 'high',
+      daysPastDue: 12,
+      preferredChannel: 'sms',
+    });
+    service.analyze(borrower);
+    service.generateMessageForBorrower(borrower).subscribe();
+    service.execute(borrower);
+
+    expect(audit.getLogsForBorrower('BRW-MSG').some((l) => l.action === 'message_delivery')).toBeTrue();
   });
 
   it('should recommend hardship support when hardship DPD is 60 or less', () => {

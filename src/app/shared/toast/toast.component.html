@@ -1,16 +1,21 @@
-<div class="fixed top-20 right-4 z-[100] flex flex-col gap-2 pointer-events-none">
+<div class="fixed top-16 right-3 sm:right-4 z-[100] flex flex-col gap-2.5 pointer-events-none max-w-[calc(100vw-1.5rem)]">
   @for (toast of toastService.items(); track toast.id) {
     <div
-      class="pointer-events-auto flex items-start gap-3 min-w-[280px] max-w-sm px-4 py-3 rounded-xl border shadow-lg toast-item"
+      class="pointer-events-auto flex items-start gap-3 min-w-[260px] max-w-sm px-3.5 py-3 rounded-xl border shadow-md backdrop-blur-sm fade-in"
       [class]="toastClass(toast.type)"
       role="status"
+      aria-live="polite"
     >
-      <span class="mt-0.5 shrink-0">{{ icon(toast.type) }}</span>
-      <p class="text-sm font-medium flex-1">{{ toast.message }}</p>
+      <span
+        class="mt-0.5 shrink-0 w-5 h-5 rounded-lg flex items-center justify-center text-[11px] font-bold bg-white/60"
+        aria-hidden="true"
+      >{{ icon(toast.type) }}</span>
+      <p class="text-sm font-medium flex-1 leading-snug">{{ toast.message }}</p>
       <button
+        type="button"
         (click)="toastService.dismiss(toast.id)"
-        class="text-current opacity-60 hover:opacity-100 shrink-0"
-        aria-label="Dismiss"
+        class="text-current opacity-50 hover:opacity-100 shrink-0 text-xs font-semibold transition-opacity"
+        aria-label="Dismiss notification"
       >
         ✕
       </button>

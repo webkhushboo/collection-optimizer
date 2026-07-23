@@ -15,6 +15,7 @@ describe('BorrowerDetailsComponent', () => {
   let aiSpy: jasmine.SpyObj<AiService>;
 
   beforeEach(async () => {
+    sessionStorage.clear();
     aiSpy = jasmine.createSpyObj('AiService', ['explainRecommendation', 'generateMessage']);
     aiSpy.explainRecommendation.and.returnValue(of('AI explanation text'));
 
@@ -105,6 +106,7 @@ describe('BorrowerDetailsComponent', () => {
 
   it('should no-op analyze, explain, and generateMessage when borrower is missing', () => {
     component.borrower.set(null);
+    component.recommendation.set(null);
 
     component.analyze();
     component.explain();

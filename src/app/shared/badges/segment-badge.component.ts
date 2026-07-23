@@ -11,15 +11,14 @@ export class SegmentBadgeComponent {
   @Input({ required: true }) segment!: BorrowerSegment | string;
 
   get badgeClass(): string {
-    const base =
-      'inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-semibold ring-1 ring-inset';
+    const base = 'status-pill';
     const colors: Record<string, string> = {
-      'Willing but Delayed': 'bg-emerald-50 text-emerald-700 ring-emerald-200',
-      'Habitual Late Payer': 'bg-amber-50 text-amber-700 ring-amber-200',
-      'Hardship Case': 'bg-blue-50 text-blue-700 ring-blue-200',
-      Unresponsive: 'bg-orange-50 text-orange-700 ring-orange-200',
-      'High-Risk Escalation': 'bg-red-50 text-red-700 ring-red-200',
+      'Willing but Delayed': 'bg-emerald-50 text-emerald-800 border-emerald-200',
+      'Habitual Late Payer': 'bg-amber-50 text-amber-800 border-amber-200',
+      'Hardship Case': 'bg-sky-50 text-sky-800 border-sky-200',
+      Unresponsive: 'bg-orange-50 text-orange-800 border-orange-200',
+      'High-Risk Escalation': 'bg-red-50 text-red-800 border-red-200',
     };
-    return `${base} ${colors[this.segment] ?? 'bg-slate-50 text-slate-700 ring-slate-200'}`;
+    return `${base} ${colors[this.segment] ?? 'bg-slate-50 text-slate-700 border-slate-200'}`;
   }
 }

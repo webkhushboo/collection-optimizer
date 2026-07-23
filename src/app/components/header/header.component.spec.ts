@@ -24,7 +24,7 @@ describe('HeaderComponent', () => {
 
   it('should render app title', () => {
     const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.textContent).toContain('Collections Optimizer');
+    expect(compiled.textContent).toContain('Collections Strategy Optimizer');
   });
 
   it('should switch role via setRole', () => {

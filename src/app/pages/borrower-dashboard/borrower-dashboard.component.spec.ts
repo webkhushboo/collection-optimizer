@@ -1,4 +1,4 @@
-import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
@@ -13,6 +13,7 @@ describe('BorrowerDashboardComponent', () => {
   let toast: ToastService;
 
   beforeEach(async () => {
+    sessionStorage.clear();
     await TestBed.configureTestingModule({
       imports: [BorrowerDashboardComponent],
       providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
@@ -47,18 +48,22 @@ describe('BorrowerDashboardComponent', () => {
     expect(toast.items().length).toBeGreaterThan(0);
   });
 
-  it('should analyze all borrowers with toast', () => {
-    component.analyzeAll(true);
+  it('should analyze all borrowers with toast', fakeAsync(() => {
+    void component.analyzeAll(true);
+    tick(1000);
     expect(component.analyzedCount()).toBe(2);
-    expect(toast.items().some((t) => t.message.includes('borrowers'))).toBeTrue();
-  });
+    expect(
+      toast.items().some((t) => t.message.includes('accounts') || t.message.includes('Portfolio'))
+    ).toBeTrue();
+  }));
 
-  it('should analyze all without toast when showToast is false', () => {
+  it('should analyze all without toast when showToast is false', fakeAsync(() => {
     const before = toast.items().length;
-    component.analyzeAll(false);
+    void component.analyzeAll(false);
+    tick(1000);
     expect(component.analyzedCount()).toBe(2);
     expect(toast.items().length).toBe(before);
-  });
+  }));
 
   it('should classify DPD badge colors', () => {
     expect(component.dpdClass(95)).toContain('red');
@@ -70,13 +75,14 @@ describe('BorrowerDashboardComponent', () => {
     expect(component.initials('Priya Sharma')).toBe('PS');
   });
 
-  it('should call analyzeAll with default toast when invoked without args', () => {
+  it('should call analyzeAll with default toast when invoked without args', fakeAsync(() => {
     const toastSpy = spyOn(toast, 'show');
-    component.analyzeAll();
+    void component.analyzeAll();
+    tick(1000);
     expect(toastSpy).toHaveBeenCalled();
-  });
+  }));
 
-  it('should show first-time analyze toast when not all rows are analyzed', () => {
+  it('should show first-time analyze toast when not all rows are analyzed', fakeAsync(() => {
     component.rows.set([
       {
         borrower: createBorrower({ id: 'BRW-001' }),
@@ -85,10 +91,11 @@ describe('BorrowerDashboardComponent', () => {
       { borrower: createBorrower({ id: 'BRW-003' }) },
     ]);
 
-    component.analyzeAll(true);
+    void component.analyzeAll(true);
+    tick(1000);
 
-    expect(toast.items().some((t) => t.message.includes('borrowers analyzed.'))).toBeTrue();
-  });
+    expect(toast.items().some((t) => t.message.includes('Portfolio scored'))).toBeTrue();
+  }));
 
   it('should treat missing recovery probability as zero in average', () => {
     component.rows.set([
@@ -104,10 +111,63 @@ describe('BorrowerDashboardComponent', () => {
           explainability: [],
           reasoningSummary: 'test',
           analyzedAt: new Date().toISOString(),
+          riskScore: 20,
+          riskBand: 'Low',
+          confidence: 70,
+          expectedRecoveryAmount: 0,
+          policy: {
+            id: 'POL-STD-01',
+            name: 'Standard Collections Policy',
+            description: 'test',
+          },
+          decisionSource: 'AI Decision Engine',
+          requiresApproval: false,
+          executionStatus: 'Recommended',
+          reasoningPipeline: [],
+          expectedOutcome: 'test',
         },
       },
     ]);
 
     expect(component.avgRecovery()).toBe(0);
+  });
+
+  it('should explain zero auto-handled as no qualifying accounts', () => {
+    component.rows.set([
+      {
+        borrower: createBorrower({ id: 'BRW-010' }),
+        recommendation: {
+          borrowerId: 'BRW-010',
+          segment: 'High-Risk Escalation',
+          recommendedAction: 'Escalation',
+          bestChannel: 'Phone',
+          bestTime: '10:00 AM',
+          recoveryProbability: 20,
+          explainability: [],
+          reasoningSummary: 'test',
+          analyzedAt: new Date().toISOString(),
+          riskScore: 90,
+          riskBand: 'Critical',
+          confidence: 80,
+          expectedRecoveryAmount: 1000,
+          policy: {
+            id: 'POL-STD-01',
+            name: 'Standard Collections Policy',
+            description: 'test',
+          },
+          decisionSource: 'AI Decision Engine',
+          requiresApproval: true,
+          executionStatus: 'Recommended',
+          reasoningPipeline: [],
+          expectedOutcome: 'test',
+        },
+      },
+    ]);
+    expect(component.autoHandledDetail()).toContain('Automation active');
+  });
+
+  it('should format waiting duration from analyzedAt', () => {
+    const recent = new Date(Date.now() - 30 * 60 * 1000).toISOString();
+    expect(component.waitingLabel(recent)).toBe('Waiting <1h');
   });
 });

@@ -1,5 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting, HttpTestingController } from '@angular/common/http/testing';
 import { AuditLogComponent } from './audit-log.component';
 import { AuditService } from '../../services/audit.service';
 import { AuthService } from '../../services/auth.service';
@@ -9,18 +11,27 @@ describe('AuditLogComponent', () => {
   let fixture: ComponentFixture<AuditLogComponent>;
   let audit: AuditService;
   let auth: AuthService;
+  let httpMock: HttpTestingController;
 
   beforeEach(async () => {
+    sessionStorage.clear();
     await TestBed.configureTestingModule({
       imports: [AuditLogComponent],
-      providers: [provideRouter([])],
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
     }).compileComponents();
 
     fixture = TestBed.createComponent(AuditLogComponent);
     component = fixture.componentInstance;
     audit = TestBed.inject(AuditService);
     auth = TestBed.inject(AuthService);
+    httpMock = TestBed.inject(HttpTestingController);
     fixture.detectChanges();
+
+    httpMock.expectOne('assets/mock-borrowers.json').flush([]);
+  });
+
+  afterEach(() => {
+    httpMock.verify();
   });
 
   it('should create', () => {
@@ -38,7 +49,7 @@ describe('AuditLogComponent', () => {
     fixture.detectChanges();
 
     const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.textContent).toContain('Audit Log');
+    expect(compiled.textContent).toContain('Audit');
     expect(compiled.textContent).toContain('Priya Sharma');
   });
 
